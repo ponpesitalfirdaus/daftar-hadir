@@ -94,15 +94,16 @@
       background: #94a3b8;
     }
 
-    /* Print styles for QR Cards */
+    /* Print styles for QR Cards & Student ID Cards */
     @media print {
       body * {
         visibility: hidden;
       }
-      #printable-qr-area, #printable-qr-area * {
+      #printable-qr-area:not(.hidden), #printable-qr-area:not(.hidden) *,
+      #printable-idcard-area:not(.hidden), #printable-idcard-area:not(.hidden) * {
         visibility: visible;
       }
-      #printable-qr-area {
+      #printable-qr-area:not(.hidden) {
         position: absolute;
         left: 0;
         top: 0;
@@ -110,6 +111,19 @@
         display: grid !important;
         grid-template-columns: repeat(3, 1fr) !important;
         gap: 12px !important;
+      }
+      #printable-idcard-area:not(.hidden) {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 14px !important;
+      }
+      .idcard-pair-row {
+        break-inside: avoid;
+        page-break-inside: avoid;
       }
       .no-print {
         display: none !important;
@@ -138,7 +152,6 @@
 
       <!-- KOLOM KIRI: GAMBAR & QUOTES PENYEMANGAT GURU OTOMATIS -->
       <div class="lg:col-span-6 relative bg-gradient-to-br from-slate-900 via-brand-900 to-indigo-950 text-white p-6 sm:p-8 flex flex-col justify-between min-h-[340px] lg:min-h-[600px] overflow-hidden">
-        <!-- Decorative Blur Circles -->
         <div class="absolute -top-20 -left-20 w-64 h-64 bg-brand-500/20 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute -bottom-24 -right-24 w-72 h-72 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -209,7 +222,6 @@
       <!-- KOLOM KANAN: SAMBUTAN AHLAN WA SAHLAN & FORM LOGIN -->
       <div class="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-between bg-white">
         <div>
-          <!-- Kalimat Sambutan Ahlan Wa Sahlan -->
           <div class="mb-7">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-3">
               <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i>
@@ -223,7 +235,6 @@
             </p>
           </div>
 
-          <!-- Form Login -->
           <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
             <div id="loginErrorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-2">
               <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
@@ -277,7 +288,7 @@
               <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
               <span>Enkripsi Sesi SHA-256 Aktif</span>
             </span>
-            <span>PresensiMapel Pro v3.0</span>
+            <span>PresensiMapel Pro v3.2</span>
           </div>
         </div>
       </div>
@@ -294,9 +305,8 @@
     <div id="mobileSidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden"></div>
 
     <!-- SIDEBAR NAVIGASI SAMPING KIRI -->
-    <aside id="appSidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between -translate-x-full lg:translate-x-0 shrink-0 select-none">
+    <aside id="appSidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between -translate-x-full lg:translate-x-0 shrink-0 select-none no-print">
 
-      <!-- Bagian Atas Sidebar: Brand + Tombol Collapse -->
       <div>
         <div class="sidebar-header-box h-16 px-4 border-b border-slate-200 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 overflow-hidden">
@@ -311,12 +321,10 @@
             </div>
           </div>
 
-          <!-- Tombol Ciutkan/Perlebar Desktop -->
           <button onclick="toggleSidebarCollapse()" title="Ciutkan / Perlebar Menu" class="hidden lg:flex w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:text-brand-600 hover:bg-slate-50 items-center justify-center transition shrink-0">
             <i id="sidebarCollapseIcon" data-lucide="panel-left-close" class="w-4 h-4"></i>
           </button>
 
-          <!-- Tombol Tutup Mobile -->
           <button onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
@@ -336,7 +344,7 @@
 
           <button onclick="switchTab('scanner')" id="tab-scanner" data-roles="admin,waka,guru"
             class="sidebar-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100">
-            <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+            <i data-lucide="scan-line" class="w-4 h-4 shrink-0"></i>
             <span class="sidebar-label truncate">2. Scan Barcode</span>
           </button>
 
@@ -348,8 +356,8 @@
 
           <button onclick="switchTab('cards')" id="tab-cards" data-roles="admin,waka,guru"
             class="sidebar-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100">
-            <i data-lucide="id-card" class="w-4 h-4 shrink-0"></i>
-            <span class="sidebar-label truncate">4. Kartu QR Siswa</span>
+            <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">4. Kartu QR &amp; Pelajar</span>
           </button>
 
           <div id="adminSectionHeader" data-roles="admin,waka" class="sidebar-section-title px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -404,14 +412,13 @@
       <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-2xs no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <!-- Hamburger Button Mobile -->
             <button onclick="openMobileSidebar()" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">
               <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
 
             <div class="min-w-0">
               <h2 id="topbarPageTitle" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">
-                Ceklis Kehadiran Guru
+                1. Ceklis Kehadiran Guru
               </h2>
               <p id="topbarPageSubtitle" class="text-[11px] text-slate-500 hidden sm:block truncate">
                 Pilih kelas terlebih dahulu untuk mulai mengisi kehadiran per jam pelajaran
@@ -425,7 +432,7 @@
               <span id="liveClock">Memuat waktu...</span>
             </div>
 
-            <button onclick="exportBackupJSON()" title="Cadangkan Cepat (JSON)" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-brand-600 bg-slate-100 hover:bg-brand-50 px-3 py-2 rounded-lg transition">
+            <button data-roles="admin,waka" onclick="exportBackupJSON()" title="Cadangkan Cepat (JSON)" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-brand-600 bg-slate-100 hover:bg-brand-50 px-3 py-2 rounded-lg transition">
               <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
               <span>Backup</span>
             </button>
@@ -448,13 +455,13 @@
                 <input type="date" id="sessionDate" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition" />
               </div>
 
-              <!-- Kelas -->
+              <!-- Kelas (Difilter otomatis jika Guru) -->
               <div>
                 <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kelas</label>
                 <select id="sessionClass" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition"></select>
               </div>
 
-              <!-- Mata Pelajaran -->
+              <!-- Mata Pelajaran (Difilter otomatis jika Guru punya multi-mapel) -->
               <div>
                 <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Mata Pelajaran</label>
                 <select id="sessionSubject" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition"></select>
@@ -523,7 +530,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Pilih Kelas untuk Mengisi Daftar Hadir</h2>
-                <p class="text-xs text-slate-500 mt-0.5">
+                <p id="checklistScopeSubtitle" class="text-xs text-slate-500 mt-0.5">
                   Klik salah satu kartu kelas di bawah untuk membuka lembar presensi manual pada tanggal &amp; jam pelajaran terpilih.
                 </p>
               </div>
@@ -540,7 +547,6 @@
 
           <!-- LANGKAH B: TABEL LEMBAR PRESENSI MANUAL KELAS TERPILIH -->
           <div id="checklistAttendanceSheetView" class="hidden bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <!-- Header Lembar Presensi + Tombol Kembali ke Daftar Kelas -->
             <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
               <div class="flex items-center gap-3">
                 <button onclick="backToChecklistClassGrid()" class="inline-flex items-center gap-1.5 text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl shadow-2xs transition">
@@ -567,7 +573,6 @@
                   <span>Hadirkan Semua</span>
                 </button>
 
-                <!-- Tombol Tambah Siswa HANYA untuk Admin & Waka -->
                 <button id="btnQuickAddStudent" data-roles="admin,waka" onclick="openAddStudentModal()" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 px-3 py-2 rounded-xl transition">
                   <i data-lucide="user-plus" class="w-4 h-4"></i>
                   <span>+ Siswa</span>
@@ -586,9 +591,7 @@
                     <th class="py-3.5 px-4 text-right">Notifikasi WA Ortu</th>
                   </tr>
                 </thead>
-                <tbody id="checklistTableBody" class="divide-y divide-slate-100 text-sm">
-                  <!-- Diisi via JS -->
-                </tbody>
+                <tbody id="checklistTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
               </table>
             </div>
           </div>
@@ -604,14 +607,13 @@
               <div class="flex items-center justify-between">
                 <div>
                   <h2 class="text-base font-bold text-slate-900">Pemindai QR / Barcode Siswa</h2>
-                  <p class="text-xs text-slate-500">Arahkan kartu siswa ke kamera atau gunakan alat scanner USB.</p>
+                  <p class="text-xs text-slate-500">Arahkan kartu pelajar/QR ke kamera atau gunakan scanner USB.</p>
                 </div>
                 <span id="scannerStatusBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
                   Kamera Nonaktif
                 </span>
               </div>
 
-              <!-- Area Video Kamera -->
               <div class="relative bg-slate-900 rounded-xl overflow-hidden min-h-[270px] flex flex-col items-center justify-center border border-slate-200">
                 <div id="qr-reader" class="w-full"></div>
                 <div id="cameraPlaceholder" class="text-center p-6 space-y-3">
@@ -635,7 +637,6 @@
                 </button>
               </div>
 
-              <!-- Input Barcode USB / Manual Cepat -->
               <div class="pt-3 border-t border-slate-100">
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">
                   Input Barcode Scanner USB / Ketik NIS Siswa:
@@ -662,7 +663,6 @@
                 </span>
               </div>
 
-              <!-- Alert Banner Hasil Scan Terakhir -->
               <div id="lastScanBanner" class="hidden mt-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                   <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
@@ -678,7 +678,6 @@
                 </button>
               </div>
 
-              <!-- Daftar Feed Scan -->
               <div id="scanFeedList" class="mt-3 flex-1 overflow-y-auto max-h-[340px] space-y-2 pr-1">
                 <div class="text-center py-12 text-xs text-slate-400">
                   Belum ada pemindaian barcode pada sesi pelajaran ini.
@@ -692,7 +691,6 @@
         <!-- TAB 3: REKAP BERKALA & ANALISIS KEHADIRAN                 -->
         <!-- ========================================================= -->
         <section id="view-recap" class="hidden space-y-5">
-          <!-- Filter Periode & Kelas -->
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
               <div>
@@ -726,7 +724,6 @@
             </div>
           </div>
 
-          <!-- Insight Cards Analisis Cerdas -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
               <div class="flex items-center gap-2.5 text-brand-600 mb-2">
@@ -756,7 +753,6 @@
             </div>
           </div>
 
-          <!-- Grafik & Peringatan Dini -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
               <h3 class="text-sm font-bold text-slate-900 mb-3">Visualisasi Proporsi Kehadiran</h3>
@@ -768,13 +764,10 @@
             <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col">
               <h3 class="text-sm font-bold text-slate-900 mb-1">Analisis Peringatan Dini Siswa</h3>
               <p class="text-xs text-slate-500 mb-3">Siswa dengan persentase kehadiran &lt; 80% atau sering alpa.</p>
-              <div id="earlyWarningList" class="space-y-2.5 flex-1 overflow-y-auto max-h-60">
-                <!-- Diisi via JS -->
-              </div>
+              <div id="earlyWarningList" class="space-y-2.5 flex-1 overflow-y-auto max-h-60"></div>
             </div>
           </div>
 
-          <!-- Tabel Matriks Rekap Siswa -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
             <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
               <div>
@@ -797,33 +790,64 @@
                     <th class="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="recapMatrixBody" class="divide-y divide-slate-100 text-sm">
-                  <!-- Diisi via JS -->
-                </tbody>
+                <tbody id="recapMatrixBody" class="divide-y divide-slate-100 text-sm"></tbody>
               </table>
             </div>
           </div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- TAB 4: DATA SISWA & CETAK KARTU BARCODE/QR                -->
+        <!-- TAB 4: KARTU QR & KARTU PELAJAR SISWA (2 SUB-TAB)         -->
         <!-- ========================================================= -->
-        <section id="view-cards" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Kartu QR Code Presensi Siswa</h2>
-              <p class="text-xs text-slate-500">Cetak kartu ini untuk ditempel pada kartu pelajar atau meja siswa.</p>
+        <section id="view-cards" class="hidden space-y-5">
+          <!-- Header & Sub-Tab Switcher -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4 no-print">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Pusat Kartu QR &amp; Kartu Pelajar Siswa</h2>
+                <p class="text-xs text-slate-500">Pilih tampilan QR Code ringkas atau Kartu Pelajar lengkap (Depan &amp; Belakang) yang terintegrasi dengan pemindai presensi.</p>
+              </div>
+
+              <!-- Sub-Tabs -->
+              <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchCardsSubTab('qr_only')" id="cards-subtab-qr_only" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition bg-white text-brand-600 shadow-2xs">
+                  <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                  <span>1. QR Code Siswa</span>
+                </button>
+                <button onclick="switchCardsSubTab('student_id')" id="cards-subtab-student_id" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+                  <i data-lucide="contact" class="w-3.5 h-3.5"></i>
+                  <span>2. Kartu Pelajar (Depan &amp; Belakang)</span>
+                </button>
+              </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="cardClassFilter" onchange="renderStudentQRCards()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none"></select>
-              <button onclick="window.print()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
-                <i data-lucide="printer" class="w-4 h-4"></i>
-                <span>Cetak Semua Kartu</span>
-              </button>
+
+            <!-- Bar Filter & Tombol Cetak -->
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="cardClassFilter" onchange="renderActiveCardSubView()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none"></select>
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+                  <input type="text" id="cardStudentSearch" onkeyup="renderActiveCardSubView()" placeholder="Cari nama / NIS siswa..."
+                    class="pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-brand-500 w-48 sm:w-56" />
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
+                  <span id="btnPrintCardsLabel">Cetak Semua QR Code</span>
+                </button>
+              </div>
             </div>
           </div>
 
+          <!-- SUB-VIEW A: QR CODE SISWA RINGKAS -->
           <div id="printable-qr-area" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <!-- Diisi via JS -->
+          </div>
+
+          <!-- SUB-VIEW B: KARTU PELAJAR SISWA (DEPAN = IDENTITAS, BELAKANG = QR PRESENSI) -->
+          <div id="printable-idcard-area" class="hidden space-y-5">
             <!-- Diisi via JS -->
           </div>
         </section>
@@ -832,7 +856,6 @@
         <!-- TAB 5: KELOLA MASTER DATA (ADMIN & WAKA)                  -->
         <!-- ========================================================= -->
         <section id="view-master" data-roles="admin,waka" class="hidden space-y-5">
-          <!-- Sub-navigasi Master Data -->
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Pengaturan Master Data</h2>
@@ -852,7 +875,7 @@
             </div>
           </div>
 
-          <!-- SUB-TAB A: MASTER DATA GURU -->
+          <!-- SUB-TAB A: MASTER DATA GURU (DILENGKAPI PENGATURAN MATA PELAJARAN) -->
           <div id="master-view-teachers" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-5 space-y-4">
               <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
@@ -873,6 +896,12 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp (Opsional)</label>
                     <input type="text" id="teacherPhoneInput" placeholder="6281234567890"
                       class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:border-brand-500 outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran yang Diampu (Bisa &gt; 1)</label>
+                    <div id="teacherMasterSubjectsChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+                      <!-- Diisi via JS -->
+                    </div>
                   </div>
                   <div class="flex items-center gap-2 pt-1">
                     <button type="submit" id="btnSaveTeacher" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition">
@@ -897,7 +926,7 @@
                   </button>
                 </div>
                 <p class="text-xs text-emerald-800">
-                  Format kolom Excel: <strong>NIP</strong>, <strong>Nama_Guru</strong>, <strong>No_WA</strong>.
+                  Format kolom Excel: <strong>NIP</strong>, <strong>Nama_Guru</strong>, <strong>No_WA</strong>, <strong>Mata_Pelajaran</strong> (pisahkan dengan koma jika lebih dari 1).
                 </p>
                 <div class="flex items-center gap-2">
                   <input type="file" id="excelUploadTeachers" accept=".xlsx,.xls,.csv" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer" />
@@ -911,16 +940,16 @@
             <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
               <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <h3 class="text-sm font-extrabold text-slate-900">Daftar Guru (<span id="countMasterTeachers">0</span>)</h3>
-                <input type="text" id="searchMasterTeacher" onkeyup="renderMasterTeachersTable()" placeholder="Cari NIP / nama guru..."
+                <input type="text" id="searchMasterTeacher" onkeyup="renderMasterTeachersTable()" placeholder="Cari NIP / nama / mapel..."
                   class="w-full sm:w-56 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-brand-500" />
               </div>
-              <div class="overflow-x-auto max-h-[500px]">
+              <div class="overflow-x-auto max-h-[540px]">
                 <table class="w-full text-left border-collapse">
                   <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
                       <th class="py-3 px-4">NIP / Kode</th>
                       <th class="py-3 px-4">Nama Guru</th>
-                      <th class="py-3 px-4">No. WA</th>
+                      <th class="py-3 px-4">Mata Pelajaran</th>
                       <th class="py-3 px-4 text-right">Aksi</th>
                     </tr>
                   </thead>
@@ -932,7 +961,6 @@
 
           <!-- SUB-TAB B: MASTER DATA SISWA (GRID KELAS -> DAFTAR SISWA) -->
           <div id="master-view-students" class="hidden space-y-5">
-            <!-- LANGKAH 1: PILIH KELAS TERLEBIH DAHULU -->
             <div id="masterStudentClassGridView" class="space-y-4">
               <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -952,12 +980,9 @@
                 </div>
               </div>
 
-              <div id="masterClassCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <!-- Diisi via JS -->
-              </div>
+              <div id="masterClassCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
 
-            <!-- LANGKAH 2: RINCIAN SISWA PADA KELAS YANG DIPILIH -->
             <div id="masterStudentClassDetailView" class="hidden space-y-4">
               <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
@@ -1145,19 +1170,18 @@
         </section>
 
         <!-- ========================================================= -->
-        <!-- TAB 6: KELOLA AKUN & HAK AKSES RBAC (ADMIN ONLY)          -->
+        <!-- TAB 6: KELOLA AKUN & PENGATURAN MULTI-MAPEL + KELAS GURU  -->
         <!-- ========================================================= -->
         <section id="view-accounts" data-roles="admin" class="hidden space-y-5">
-          <!-- Banner Informasi Keamanan -->
           <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div class="flex items-start gap-3.5">
               <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                 <i data-lucide="lock" class="w-5 h-5"></i>
               </div>
               <div>
-                <h2 class="text-base font-extrabold">Manajemen Akun &amp; Perlindungan Kredensial</h2>
+                <h2 class="text-base font-extrabold">Manajemen Akun, Penugasan Guru &amp; Keamanan Vault</h2>
                 <p class="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                  Seluruh kredensial disimpan di dalam <em>private vault closure</em> dan di-<strong>hash satu arah (SHA-256)</strong>. Kata sandi asli tidak disimpan dalam variabel global maupun <em>Inspect Element</em>.
+                  Admin dapat mengatur <strong>multi-mata pelajaran</strong> serta <strong>kelas yang diajar</strong> untuk setiap akun guru. Guru hanya akan melihat dan mengakses kelas yang ditugaskan kepadanya.
                 </p>
               </div>
             </div>
@@ -1173,11 +1197,18 @@
               <h3 id="accountFormTitle" class="text-sm font-extrabold text-slate-900">Tambah Akun Pengguna Baru</h3>
               <form onsubmit="saveAccountForm(event)" class="space-y-3">
                 <input type="hidden" id="editAccountId" />
+
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Pengguna</label>
-                  <input type="text" id="accFullNameInput" required placeholder="Contoh: Drs. Ahmad Fauzi, M.Pd."
-                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:border-brand-500 outline-none" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih dari Data Guru / Isi Nama Lengkap</label>
+                  <div class="flex gap-2">
+                    <select id="accTeacherPresetSelect" onchange="applyTeacherPresetToAccountForm()" class="w-1/2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 outline-none">
+                      <option value="">-- Ambil dari Master Guru --</option>
+                    </select>
+                    <input type="text" id="accFullNameInput" required placeholder="Nama Lengkap Pengguna"
+                      class="w-1/2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none" />
+                  </div>
                 </div>
+
                 <div class="grid grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Username Login</label>
@@ -1186,7 +1217,7 @@
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Peran / Hak Akses</label>
-                    <select id="accRoleInput" onchange="toggleTeacherSubjectField()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold focus:bg-white focus:border-brand-500 outline-none">
+                    <select id="accRoleInput" onchange="toggleTeacherAssignmentFields()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold focus:bg-white focus:border-brand-500 outline-none">
                       <option value="guru">Guru Mapel</option>
                       <option value="waka">Waka Kesiswaan</option>
                       <option value="admin">Administrator</option>
@@ -1194,17 +1225,44 @@
                   </div>
                 </div>
 
-                <!-- Mata Pelajaran Khusus Akun Guru -->
-                <div id="accTeacherSubjectWrapper" class="bg-brand-50/70 border border-brand-200 rounded-xl p-3">
-                  <label class="block text-xs font-bold text-brand-900 mb-1">
-                    Mata Pelajaran yang Diampu (Khusus Guru)
-                  </label>
-                  <select id="accSubjectInput" class="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none">
-                    <!-- Diisi via JS -->
-                  </select>
-                  <p class="text-[11px] text-brand-700 mt-1">
-                    Otomatis terpilih sebagai mata pelajaran utama saat guru ini masuk ke sistem.
-                  </p>
+                <!-- PENGATURAN MULTI-MAPEL & KELAS AJAR KHUSUS AKUN GURU -->
+                <div id="accTeacherAssignmentWrapper" class="bg-brand-50/70 border border-brand-200 rounded-xl p-3.5 space-y-3">
+                  <!-- Multi Mata Pelajaran -->
+                  <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label class="block text-xs font-bold text-brand-950">
+                        1. Mata Pelajaran yang Diampu (Bisa &gt; 1):
+                      </label>
+                      <div class="space-x-1.5 text-[11px]">
+                        <button type="button" onclick="toggleAllCheckboxes('accSubjectCheckboxes', true)" class="text-brand-700 font-bold hover:underline">Semua</button>
+                        <span class="text-slate-300">|</span>
+                        <button type="button" onclick="toggleAllCheckboxes('accSubjectCheckboxes', false)" class="text-slate-500 font-semibold hover:underline">Reset</button>
+                      </div>
+                    </div>
+                    <div id="accSubjectCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto bg-white p-2.5 rounded-lg border border-brand-200/80">
+                      <!-- Diisi via JS -->
+                    </div>
+                  </div>
+
+                  <!-- Multi Kelas Ajar -->
+                  <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label class="block text-xs font-bold text-brand-950">
+                        2. Kelas yang Diajar (Akses Terbatas):
+                      </label>
+                      <div class="space-x-1.5 text-[11px]">
+                        <button type="button" onclick="toggleAllCheckboxes('accClassCheckboxes', true)" class="text-brand-700 font-bold hover:underline">Semua</button>
+                        <span class="text-slate-300">|</span>
+                        <button type="button" onclick="toggleAllCheckboxes('accClassCheckboxes', false)" class="text-slate-500 font-semibold hover:underline">Reset</button>
+                      </div>
+                    </div>
+                    <div id="accClassCheckboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-28 overflow-y-auto bg-white p-2.5 rounded-lg border border-brand-200/80">
+                      <!-- Diisi via JS -->
+                    </div>
+                    <p class="text-[11px] text-brand-800 mt-1.5 leading-snug">
+                      Saat guru login, hanya kelas &amp; mapel yang dicentang di atas yang akan tampil di akunnya.
+                    </p>
+                  </div>
                 </div>
 
                 <div>
@@ -1224,16 +1282,6 @@
                   </button>
                 </div>
               </form>
-
-              <!-- Matriks Ringkasan Hak Akses -->
-              <div class="pt-3 border-t border-slate-100 space-y-2">
-                <p class="text-xs font-bold text-slate-700">Ringkasan Matriks Hak Akses:</p>
-                <ul class="text-[11px] text-slate-600 space-y-1.5">
-                  <li><strong class="text-slate-900">Administrator:</strong> Akses penuh (Semua Menu, Kelola Akun, Master Data, Arsip &amp; Backup).</li>
-                  <li><strong class="text-blue-700">Waka Kesiswaan:</strong> Master Data, Presensi, Scanner, Rekap &amp; Analisis, Kartu QR, Arsip Data.</li>
-                  <li><strong class="text-emerald-700">Guru Mapel:</strong> Ceklis Guru (otomatis terhubung ke mapelnya), Scan Barcode, Rekap &amp; Analisis, Kartu QR.</li>
-                </ul>
-              </div>
             </div>
 
             <!-- Tabel Daftar Akun Terdaftar -->
@@ -1241,14 +1289,14 @@
               <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h3 class="text-sm font-extrabold text-slate-900">Daftar Akun Terdaftar (<span id="countAccounts">0</span>)</h3>
-                  <p class="text-xs text-slate-500">Kata sandi disembunyikan &amp; hanya ditampilkan sidik jari hash SHA-256.</p>
+                  <p class="text-xs text-slate-500">Menampilkan rincian penugasan mapel, kelas ajar, &amp; sidik jari hash SHA-256.</p>
                 </div>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                   <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                      <th class="py-3 px-4">Nama &amp; Mapel</th>
+                      <th class="py-3 px-4">Nama &amp; Penugasan</th>
                       <th class="py-3 px-4">Username</th>
                       <th class="py-3 px-4">Peran</th>
                       <th class="py-3 px-4">Hash SHA-256</th>
@@ -1266,7 +1314,6 @@
         <!-- TAB 7: ARSIP & CADANGKAN DATA (EXPORT & IMPORT JSON)      -->
         <!-- ========================================================= -->
         <section id="view-backup" data-roles="admin,waka" class="hidden space-y-5">
-          <!-- Header Arsip -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Arsip &amp; Cadangkan Data Sistem</h2>
@@ -1280,7 +1327,6 @@
             </div>
           </div>
 
-          <!-- Ringkasan Isi Database Saat Ini -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
               <span class="text-xs font-semibold text-slate-500">Total Data Guru</span>
@@ -1300,9 +1346,7 @@
             </div>
           </div>
 
-          <!-- 2 Kartu Utama: Ekspor Cadangan & Tarik / Impor Arsip -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- KARTU 1: UNDUH / BUAT ARSIP -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs flex flex-col justify-between space-y-5">
               <div class="space-y-3">
                 <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
@@ -1310,7 +1354,7 @@
                 </div>
                 <h3 class="text-base font-extrabold text-slate-900">1. Unduh &amp; Cadangkan Arsip (Export)</h3>
                 <p class="text-xs text-slate-600 leading-relaxed">
-                  Mengekspor seluruh data master dan catatan kehadiran ke dalam berkas <strong>.json</strong> terenkripsi integritas. Simpan berkas ini di Google Drive, flashdisk, atau komputer sekolah sebagai cadangan berkala.
+                  Mengekspor seluruh data master dan catatan kehadiran ke dalam berkas <strong>.json</strong>. Simpan berkas ini di Google Drive, flashdisk, atau komputer sekolah sebagai cadangan berkala.
                 </p>
               </div>
 
@@ -1326,7 +1370,6 @@
               </div>
             </div>
 
-            <!-- KARTU 2: TARIK / PULIHKAN ARSIP -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs flex flex-col justify-between space-y-5">
               <div class="space-y-3">
                 <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -1359,7 +1402,6 @@
             </div>
           </div>
 
-          <!-- Riwayat Snapshot Lokal -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
             <div class="flex items-center justify-between">
               <div>
@@ -1370,9 +1412,7 @@
                 Reset ke Data Bawaan Awal
               </button>
             </div>
-            <div id="localSnapshotsList" class="divide-y divide-slate-100 text-xs">
-              <!-- Diisi via JS -->
-            </div>
+            <div id="localSnapshotsList" class="divide-y divide-slate-100 text-xs"></div>
           </div>
         </section>
 
@@ -1444,7 +1484,7 @@
   <!-- ========================================================= -->
   <script>
     // =========================================================================
-    // 0. SAFE ICON HELPER (MENGHINDARI ERROR JIKA CDN LUCIDE TERLAMBAT DIMUAT)
+    // 0. SAFE ICON HELPER
     // =========================================================================
     function safeCreateIcons() {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -1546,39 +1586,12 @@
     }
 
     // =========================================================================
-    // 2. PRIVATE CREDENTIAL VAULT (CLOSURE + SHA-256)
+    // 2. PRIVATE CREDENTIAL VAULT (MULTI-MAPEL & KELAS AJAR GURU + SHA-256)
     // =========================================================================
     const AuthVault = (() => {
-      const VAULT_KEY = '__pm_sec_vault_v3__';
-      const SESSION_KEY = '__pm_active_sess_v3__';
+      const VAULT_KEY = '__pm_sec_vault_v32__';
+      const SESSION_KEY = '__pm_active_sess_v32__';
       const PEPPER = 'PMPro::2026::SecureSchoolVault#991';
-
-      const DEFAULT_SEED = [
-        {
-          id: 'acc-1',
-          fullName: 'Administrator Sistem',
-          username: 'admin',
-          role: 'admin',
-          assignedSubject: '',
-          passwordHash: 'b2b4a5e44f66fc44be0518fc64e2e0c25d30e344792ec8c04d573633fb836ba5'
-        },
-        {
-          id: 'acc-2',
-          fullName: 'Wakil Kepala Kesiswaan',
-          username: 'waka',
-          role: 'waka',
-          assignedSubject: '',
-          passwordHash: '1b8ffde4fc219313250eb1f4c49c2463a5f5f59d70fc04438e9b5169c4c2f92b'
-        },
-        {
-          id: 'acc-3',
-          fullName: 'Drs. Ahmad Fauzi, M.Pd.',
-          username: 'guru',
-          role: 'guru',
-          assignedSubject: 'Matematika Wajib',
-          passwordHash: '01aa44a2aaee77c72c9b221776c5b3f86bc7bb88e0dc6c86f93877b74c4514e0'
-        }
-      ];
 
       async function sha256(plainText) {
         const msgBuffer = new TextEncoder().encode(PEPPER + '::' + plainText);
@@ -1614,11 +1627,25 @@
 
       let privateAccounts = [];
 
+      function normalizeAccountRecord(acc) {
+        const subjects = Array.isArray(acc.assignedSubjects)
+          ? acc.assignedSubjects
+          : acc.assignedSubject ? [acc.assignedSubject] : [];
+        const classes = Array.isArray(acc.assignedClasses)
+          ? acc.assignedClasses
+          : [];
+        return {
+          ...acc,
+          assignedSubjects: subjects,
+          assignedClasses: classes
+        };
+      }
+
       async function initVault() {
         const raw = localStorage.getItem(VAULT_KEY);
         const parsed = raw ? decodeStore(raw) : null;
         if (Array.isArray(parsed) && parsed.length > 0) {
-          privateAccounts = parsed;
+          privateAccounts = parsed.map(normalizeAccountRecord);
         } else {
           privateAccounts = [
             {
@@ -1626,7 +1653,8 @@
               fullName: 'Administrator Sistem',
               username: 'admin',
               role: 'admin',
-              assignedSubject: '',
+              assignedSubjects: [],
+              assignedClasses: [],
               passwordHash: await sha256('admin123')
             },
             {
@@ -1634,7 +1662,8 @@
               fullName: 'Wakil Kepala Kesiswaan',
               username: 'waka',
               role: 'waka',
-              assignedSubject: '',
+              assignedSubjects: [],
+              assignedClasses: [],
               passwordHash: await sha256('waka123')
             },
             {
@@ -1642,7 +1671,8 @@
               fullName: 'Drs. Ahmad Fauzi, M.Pd.',
               username: 'guru',
               role: 'guru',
-              assignedSubject: 'Matematika Wajib',
+              assignedSubjects: ['Matematika Wajib', 'Fisika'],
+              assignedClasses: ['X-IPA-1', 'X-IPA-2'],
               passwordHash: await sha256('guru123')
             }
           ];
@@ -1663,34 +1693,61 @@
             a => a.username.toLowerCase() === cleanUser && a.passwordHash === inputHash
           );
           if (!found) return null;
+          const norm = normalizeAccountRecord(found);
           const safeProfile = {
-            id: found.id,
-            fullName: found.fullName,
-            username: found.username,
-            role: found.role,
-            assignedSubject: found.assignedSubject || ''
+            id: norm.id,
+            fullName: norm.fullName,
+            username: norm.username,
+            role: norm.role,
+            assignedSubjects: norm.assignedSubjects,
+            assignedClasses: norm.assignedClasses
           };
           sessionStorage.setItem(SESSION_KEY, encodeStore(safeProfile));
           return safeProfile;
         },
         getActiveSession() {
           const raw = sessionStorage.getItem(SESSION_KEY);
-          return raw ? decodeStore(raw) : null;
+          const dec = raw ? decodeStore(raw) : null;
+          return dec ? normalizeAccountRecord(dec) : null;
+        },
+        refreshActiveSessionIfMatch(accountId) {
+          const active = this.getActiveSession();
+          if (active && active.id === accountId) {
+            const updated = privateAccounts.find(a => a.id === accountId);
+            if (updated) {
+              const norm = normalizeAccountRecord(updated);
+              const safeProfile = {
+                id: norm.id,
+                fullName: norm.fullName,
+                username: norm.username,
+                role: norm.role,
+                assignedSubjects: norm.assignedSubjects,
+                assignedClasses: norm.assignedClasses
+              };
+              sessionStorage.setItem(SESSION_KEY, encodeStore(safeProfile));
+              return safeProfile;
+            }
+          }
+          return active;
         },
         clearSession() {
           sessionStorage.removeItem(SESSION_KEY);
         },
         listAccountsSanitized() {
-          return privateAccounts.map(a => ({
-            id: a.id,
-            fullName: a.fullName,
-            username: a.username,
-            role: a.role,
-            assignedSubject: a.assignedSubject || '',
-            hashPreview: a.passwordHash.slice(0, 12) + '••••' + a.passwordHash.slice(-6)
-          }));
+          return privateAccounts.map(a => {
+            const norm = normalizeAccountRecord(a);
+            return {
+              id: norm.id,
+              fullName: norm.fullName,
+              username: norm.username,
+              role: norm.role,
+              assignedSubjects: norm.assignedSubjects,
+              assignedClasses: norm.assignedClasses,
+              hashPreview: norm.passwordHash.slice(0, 12) + '••••' + norm.passwordHash.slice(-6)
+            };
+          });
         },
-        async upsertAccount({ id, fullName, username, role, assignedSubject, plainPassword }) {
+        async upsertAccount({ id, fullName, username, role, assignedSubjects, assignedClasses, plainPassword }) {
           const cleanUser = username.trim();
           const duplicate = privateAccounts.find(
             a => a.username.toLowerCase() === cleanUser.toLowerCase() && a.id !== id
@@ -1698,15 +1755,18 @@
           if (duplicate) {
             throw new Error('Username sudah digunakan oleh akun lain.');
           }
-          const subjectVal = role === 'guru' ? (assignedSubject || '') : '';
+          const subjArr = role === 'guru' ? (assignedSubjects || []) : [];
+          const clsArr = role === 'guru' ? (assignedClasses || []) : [];
 
+          let savedId = id;
           if (id) {
             const idx = privateAccounts.findIndex(a => a.id === id);
             if (idx === -1) throw new Error('Akun tidak ditemukan.');
             privateAccounts[idx].fullName = fullName.trim();
             privateAccounts[idx].username = cleanUser;
             privateAccounts[idx].role = role;
-            privateAccounts[idx].assignedSubject = subjectVal;
+            privateAccounts[idx].assignedSubjects = subjArr;
+            privateAccounts[idx].assignedClasses = clsArr;
             if (plainPassword && plainPassword.length > 0) {
               privateAccounts[idx].passwordHash = await sha256(plainPassword);
             }
@@ -1714,16 +1774,19 @@
             if (!plainPassword || plainPassword.length < 6) {
               throw new Error('Kata sandi minimal 6 karakter untuk akun baru.');
             }
+            savedId = 'acc-' + Date.now();
             privateAccounts.push({
-              id: 'acc-' + Date.now(),
+              id: savedId,
               fullName: fullName.trim(),
               username: cleanUser,
               role,
-              assignedSubject: subjectVal,
+              assignedSubjects: subjArr,
+              assignedClasses: clsArr,
               passwordHash: await sha256(plainPassword)
             });
           }
           persistVault();
+          return savedId;
         },
         deleteAccount(id) {
           const target = privateAccounts.find(a => a.id === id);
@@ -1740,14 +1803,14 @@
     // =========================================================================
     // 3. STATE & DATABASE APLIKASI
     // =========================================================================
-    const STORAGE_KEY = 'presensi_mapel_pro_v3';
+    const STORAGE_KEY = 'presensi_mapel_pro_v32';
     const SNAPSHOTS_KEY = 'presensi_mapel_snapshots_v1';
 
     const DEFAULT_TEACHERS = [
-      { id: 'T-01', nip: '198504122010011005', name: 'Drs. Ahmad Fauzi, M.Pd.', phone: '6281234567001' },
-      { id: 'T-02', nip: '198809232012122003', name: 'Siti Aminah, S.Pd.', phone: '6281234567002' },
-      { id: 'T-03', nip: '199002152015031002', name: 'Budi Santoso, M.Si.', phone: '6281234567003' },
-      { id: 'T-04', nip: '199211082018012004', name: 'Rina Kartika, S.Kom.', phone: '6281234567004' }
+      { id: 'T-01', nip: '198504122010011005', name: 'Drs. Ahmad Fauzi, M.Pd.', phone: '6281234567001', subjects: ['Matematika Wajib', 'Fisika'] },
+      { id: 'T-02', nip: '198809232012122003', name: 'Siti Aminah, S.Pd.', phone: '6281234567002', subjects: ['Bahasa Indonesia'] },
+      { id: 'T-03', nip: '199002152015031002', name: 'Budi Santoso, M.Si.', phone: '6281234567003', subjects: ['Fisika', 'Kimia'] },
+      { id: 'T-04', nip: '199211082018012004', name: 'Rina Kartika, S.Kom.', phone: '6281234567004', subjects: ['Informatika'] }
     ];
 
     const DEFAULT_SUBJECTS = [
@@ -1787,6 +1850,29 @@
     let chartInstance = null;
     let activeMasterClass = null;
     let activeChecklistClass = null;
+    let activeCardsSubTab = 'qr_only'; // 'qr_only' | 'student_id'
+
+    // =========================================================================
+    // HELPER HAK AKSES KELAS & MAPEL UNTUK GURU
+    // =========================================================================
+    function getAllowedClassesForCurrentUser() {
+      const allClasses = [...new Set(appState.students.map(s => s.className))].sort();
+      if (!currentUser || currentUser.role !== 'guru') {
+        return allClasses;
+      }
+      const assigned = Array.isArray(currentUser.assignedClasses) ? currentUser.assignedClasses : [];
+      return allClasses.filter(c => assigned.includes(c));
+    }
+
+    function getAllowedSubjectsForCurrentUser() {
+      const allSubjects = appState.subjects.length ? appState.subjects : DEFAULT_SUBJECTS;
+      if (!currentUser || currentUser.role !== 'guru') {
+        return allSubjects;
+      }
+      const assigned = Array.isArray(currentUser.assignedSubjects) ? currentUser.assignedSubjects : [];
+      if (assigned.length === 0) return [];
+      return allSubjects.filter(s => assigned.includes(s.name));
+    }
 
     // =========================================================================
     // 4. INISIALISASI APLIKASI & LOGIN
@@ -1863,7 +1949,6 @@
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
 
-      // Update Profil Sidebar
       const initials = currentUser.fullName
         .split(' ')
         .slice(0, 2)
@@ -1873,10 +1958,14 @@
       document.getElementById('sidebarUserAvatar').textContent = initials || 'US';
       document.getElementById('sidebarUserName').textContent = currentUser.fullName;
 
+      const guruSubjSummary = (currentUser.assignedSubjects || []).length > 0
+        ? `Guru (${currentUser.assignedSubjects.length} Mapel)`
+        : 'Guru Mapel';
+
       const roleBadgeMap = {
         admin: { label: 'Administrator', cls: 'bg-slate-900 text-white' },
         waka: { label: 'Waka Kesiswaan', cls: 'bg-blue-100 text-blue-800' },
-        guru: { label: currentUser.assignedSubject ? `Guru • ${currentUser.assignedSubject}` : 'Guru Mapel', cls: 'bg-emerald-100 text-emerald-800' }
+        guru: { label: guruSubjSummary, cls: 'bg-emerald-100 text-emerald-800' }
       };
       const rInfo = roleBadgeMap[currentUser.role] || roleBadgeMap.guru;
       const badgeEl = document.getElementById('sidebarUserRoleBadge');
@@ -1886,13 +1975,7 @@
       applyRolePermissions();
       syncDropdownOptions();
 
-      // Jika akun Guru memiliki mata pelajaran terdaftar, otomatis pilih di sesi pelajaran
-      if (currentUser.role === 'guru' && currentUser.assignedSubject) {
-        const subjSelect = document.getElementById('sessionSubject');
-        const exists = Array.from(subjSelect.options).some(o => o.value === currentUser.assignedSubject);
-        if (exists) {
-          subjSelect.value = currentUser.assignedSubject;
-        }
+      if (currentUser.role === 'guru') {
         const teacherSelect = document.getElementById('sessionTeacher');
         const tExists = Array.from(teacherSelect.options).some(o => o.value === currentUser.fullName);
         if (tExists) {
@@ -1920,7 +2003,6 @@
       if (!currentUser) return;
       const role = currentUser.role;
 
-      // Sembunyikan seluruh elemen yang tidak sesuai data-roles
       document.querySelectorAll('[data-roles]').forEach(el => {
         const allowed = el.getAttribute('data-roles').split(',').map(s => s.trim());
         if (allowed.includes(role)) {
@@ -1975,7 +2057,10 @@
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
-          appState.teachers = parsed.teachers || [...DEFAULT_TEACHERS];
+          appState.teachers = (parsed.teachers || [...DEFAULT_TEACHERS]).map(t => ({
+            ...t,
+            subjects: Array.isArray(t.subjects) ? t.subjects : []
+          }));
           appState.subjects = parsed.subjects || [...DEFAULT_SUBJECTS];
           appState.students = parsed.students || [...DEFAULT_STUDENTS];
           appState.sessions = parsed.sessions || {};
@@ -2057,56 +2142,75 @@
     }
 
     // =========================================================================
-    // 7. SINKRONISASI DROPDOWN DINAMIS
+    // 7. SINKRONISASI DROPDOWN DINAMIS (TERMASUK FILTER ROLE GURU)
     // =========================================================================
     function syncDropdownOptions() {
-      const classes = [...new Set(appState.students.map(s => s.className))].sort();
-      if (classes.length === 0) classes.push('X-IPA-1');
+      const allowedClasses = getAllowedClassesForCurrentUser();
+      const allowedSubjects = getAllowedSubjectsForCurrentUser();
 
       const curSessionClass = document.getElementById('sessionClass').value;
       const curRecapClass = document.getElementById('recapClassFilter').value;
       const curCardClass = document.getElementById('cardClassFilter').value;
 
-      document.getElementById('sessionClass').innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
-      if (classes.includes(curSessionClass)) document.getElementById('sessionClass').value = curSessionClass;
-
-      document.getElementById('recapClassFilter').innerHTML =
-        `<option value="ALL">Semua Kelas</option>` + classes.map(c => `<option value="${c}">${c}</option>`).join('');
-      if (curRecapClass === 'ALL' || classes.includes(curRecapClass)) document.getElementById('recapClassFilter').value = curRecapClass || 'ALL';
-
-      document.getElementById('cardClassFilter').innerHTML =
-        `<option value="ALL">Semua Kelas</option>` + classes.map(c => `<option value="${c}">${c}</option>`).join('');
-      if (curCardClass === 'ALL' || classes.includes(curCardClass)) document.getElementById('cardClassFilter').value = curCardClass || 'ALL';
-
-      // Mata Pelajaran
-      const curSessionSubj = document.getElementById('sessionSubject').value;
-      const curRecapSubj = document.getElementById('recapSubjectFilter').value;
-      const subjects = appState.subjects.length ? appState.subjects : DEFAULT_SUBJECTS;
-
-      document.getElementById('sessionSubject').innerHTML = subjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
-      if (subjects.some(s => s.name === curSessionSubj)) {
-        document.getElementById('sessionSubject').value = curSessionSubj;
-      } else if (currentUser && currentUser.role === 'guru' && currentUser.assignedSubject && subjects.some(s => s.name === currentUser.assignedSubject)) {
-        document.getElementById('sessionSubject').value = currentUser.assignedSubject;
+      // Dropdown Kelas Sesi
+      if (allowedClasses.length === 0) {
+        document.getElementById('sessionClass').innerHTML = `<option value="">-- Belum Ada Kelas Ditugaskan --</option>`;
+      } else {
+        document.getElementById('sessionClass').innerHTML = allowedClasses.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (allowedClasses.includes(curSessionClass)) {
+          document.getElementById('sessionClass').value = curSessionClass;
+        }
       }
 
-      document.getElementById('recapSubjectFilter').innerHTML =
-        `<option value="ALL">Semua Mata Pelajaran</option>` + subjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
-      if (curRecapSubj === 'ALL' || subjects.some(s => s.name === curRecapSubj)) document.getElementById('recapSubjectFilter').value = curRecapSubj || 'ALL';
+      // Dropdown Filter Kelas Rekap & Kartu
+      const allClassesLabel = currentUser && currentUser.role === 'guru' ? 'Semua Kelas Ajar Saya' : 'Semua Kelas';
+      const classFilterOptions = allowedClasses.length > 0
+        ? `<option value="ALL">${allClassesLabel}</option>` + allowedClasses.map(c => `<option value="${c}">${c}</option>`).join('')
+        : `<option value="NONE">-- Tidak Ada Kelas --</option>`;
 
-      // Dropdown Mata Pelajaran pada Form Kelola Akun Guru
-      const accSubjSelect = document.getElementById('accSubjectInput');
-      if (accSubjSelect) {
-        accSubjSelect.innerHTML =
-          `<option value="">-- Pilih Mata Pelajaran Guru --</option>` +
-          subjects.map(s => `<option value="${s.name}">${s.name} (${s.code})</option>`).join('');
+      document.getElementById('recapClassFilter').innerHTML = classFilterOptions;
+      if (curRecapClass === 'ALL' || allowedClasses.includes(curRecapClass)) {
+        document.getElementById('recapClassFilter').value = allowedClasses.length ? (curRecapClass || 'ALL') : 'NONE';
+      }
+
+      document.getElementById('cardClassFilter').innerHTML = classFilterOptions;
+      if (curCardClass === 'ALL' || allowedClasses.includes(curCardClass)) {
+        document.getElementById('cardClassFilter').value = allowedClasses.length ? (curCardClass || 'ALL') : 'NONE';
+      }
+
+      // Dropdown Mata Pelajaran Sesi
+      const curSessionSubj = document.getElementById('sessionSubject').value;
+      const curRecapSubj = document.getElementById('recapSubjectFilter').value;
+
+      if (allowedSubjects.length === 0) {
+        document.getElementById('sessionSubject').innerHTML = `<option value="">-- Belum Ada Mapel Ditugaskan --</option>`;
+      } else {
+        document.getElementById('sessionSubject').innerHTML = allowedSubjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+        if (allowedSubjects.some(s => s.name === curSessionSubj)) {
+          document.getElementById('sessionSubject').value = curSessionSubj;
+        }
+      }
+
+      const allSubjLabel = currentUser && currentUser.role === 'guru' ? 'Semua Mapel Saya' : 'Semua Mata Pelajaran';
+      document.getElementById('recapSubjectFilter').innerHTML =
+        `<option value="ALL">${allSubjLabel}</option>` + allowedSubjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+      if (curRecapSubj === 'ALL' || allowedSubjects.some(s => s.name === curRecapSubj)) {
+        document.getElementById('recapSubjectFilter').value = curRecapSubj || 'ALL';
       }
 
       // Guru Pengajar
       const curTeacher = document.getElementById('sessionTeacher').value;
       const teachers = appState.teachers.length ? appState.teachers : DEFAULT_TEACHERS;
-      document.getElementById('sessionTeacher').innerHTML = teachers.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
-      if (teachers.some(t => t.name === curTeacher)) document.getElementById('sessionTeacher').value = curTeacher;
+      if (currentUser && currentUser.role === 'guru') {
+        document.getElementById('sessionTeacher').innerHTML = `<option value="${currentUser.fullName}">${currentUser.fullName}</option>`;
+      } else {
+        document.getElementById('sessionTeacher').innerHTML = teachers.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
+        if (teachers.some(t => t.name === curTeacher)) document.getElementById('sessionTeacher').value = curTeacher;
+      }
+
+      // Sinkronkan juga checklist mapel & kelas di Master Guru dan Kelola Akun
+      renderTeacherMasterSubjectsChecklist();
+      renderAccountAssignmentCheckboxes();
     }
 
     // =========================================================================
@@ -2115,27 +2219,27 @@
     const TAB_META = {
       checklist: {
         title: '1. Ceklis Kehadiran Guru',
-        subtitle: 'Pilih kelas terlebih dahulu untuk membuka lembar presensi manual jam pelajaran'
+        subtitle: 'Pilih kelas yang Anda ajar untuk membuka lembar presensi manual jam pelajaran'
       },
       scanner: {
         title: '2. Pemindai Barcode / QR Siswa',
-        subtitle: 'Scan kartu siswa via kamera perangkat atau barcode scanner USB secara realtime'
+        subtitle: 'Scan kartu pelajar atau QR siswa via kamera perangkat / scanner USB'
       },
       recap: {
         title: '3. Rekap Berkala & Analisis Cerdas',
         subtitle: 'Pantau persentase kehadiran, peringatan dini alpa, grafik, dan ekspor CSV'
       },
       cards: {
-        title: '4. Kartu QR Code Siswa',
-        subtitle: 'Cetak kartu QR Code per kelas untuk ditempel pada kartu pelajar atau meja'
+        title: '4. Kartu QR & Kartu Pelajar Siswa',
+        subtitle: 'Kelola QR Code absensi serta Kartu Pelajar Depan-Belakang terintegrasi'
       },
       master: {
         title: '5. Pengaturan Master Data',
-        subtitle: 'Kelola data Guru, Siswa per Kelas, dan Mata Pelajaran (Manual & Upload Excel)'
+        subtitle: 'Kelola data Guru beserta mapelnya, Siswa per Kelas, dan Mata Pelajaran'
       },
       accounts: {
-        title: '6. Kelola Akun & Hak Akses RBAC',
-        subtitle: 'Atur akun Administrator, Waka Kesiswaan, dan Guru Mapel dengan enkripsi SHA-256'
+        title: '6. Kelola Akun & Penugasan Guru',
+        subtitle: 'Atur akun, multi-mata pelajaran, dan kelas ajar khusus tiap guru'
       },
       backup: {
         title: '7. Arsip & Cadangkan Data',
@@ -2147,7 +2251,6 @@
       const targetSection = document.getElementById(`view-${tabName}`);
       if (!targetSection) return;
 
-      // Guard RBAC
       if (currentUser && targetSection.hasAttribute('data-roles')) {
         const allowed = targetSection.getAttribute('data-roles').split(',').map(s => s.trim());
         if (!allowed.includes(currentUser.role)) {
@@ -2186,18 +2289,18 @@
         stopQrScanner();
       }
 
-      if (tabName === 'checklist') {
-        renderChecklistView();
-      }
+      if (tabName === 'checklist') renderChecklistView();
       if (tabName === 'recap') renderRecapAndAnalytics();
-      if (tabName === 'cards') renderStudentQRCards();
+      if (tabName === 'cards') renderActiveCardSubView();
       if (tabName === 'master') {
+        renderTeacherMasterSubjectsChecklist();
         renderMasterTeachersTable();
         renderMasterClassCardsGrid();
         renderMasterSubjectsTable();
       }
       if (tabName === 'accounts') {
-        toggleTeacherSubjectField();
+        renderAccountAssignmentCheckboxes();
+        toggleTeacherAssignmentFields();
         renderAccountsTable();
       }
       if (tabName === 'backup') {
@@ -2242,6 +2345,12 @@
 
     function updateSessionStats() {
       const meta = getCurrentSessionMeta();
+      if (!meta.className) {
+        ['statTotal', 'statHadir', 'statSakit', 'statIzin', 'statAlpa'].forEach(id => {
+          document.getElementById(id).textContent = '0';
+        });
+        return;
+      }
       const session = ensureCurrentSession();
       const studentsInClass = appState.students.filter(s => s.className === meta.className);
 
@@ -2264,11 +2373,16 @@
     }
 
     // =========================================================================
-    // 9. METODE 1: CEKLIS GURU (PILIH KELAS -> LEMBAR PRESENSI SISWA)
+    // 9. METODE 1: CEKLIS GURU (HANYA KELAS YANG DIAJAR GURU)
     // =========================================================================
     function renderChecklistView() {
       const pickerView = document.getElementById('checklistClassPickerView');
       const sheetView = document.getElementById('checklistAttendanceSheetView');
+
+      const allowedClasses = getAllowedClassesForCurrentUser();
+      if (activeChecklistClass && !allowedClasses.includes(activeChecklistClass)) {
+        activeChecklistClass = null;
+      }
 
       if (!activeChecklistClass) {
         pickerView.classList.remove('hidden');
@@ -2285,11 +2399,23 @@
     function renderChecklistClassGrid() {
       const grid = document.getElementById('checklistClassGrid');
       const meta = getCurrentSessionMeta();
-      document.getElementById('checklistSessionBadge').textContent = `${meta.subject} • ${meta.period}`;
+      const badgeEl = document.getElementById('checklistSessionBadge');
+      badgeEl.textContent = meta.subject ? `${meta.subject} • ${meta.period}` : meta.period;
 
-      const classes = [...new Set(appState.students.map(s => s.className))].sort();
+      const classes = getAllowedClassesForCurrentUser();
+      const subEl = document.getElementById('checklistScopeSubtitle');
+      if (currentUser && currentUser.role === 'guru') {
+        subEl.textContent = `Menampilkan ${classes.length} kelas yang Anda ajar. Klik salah satu kartu kelas untuk mengisi kehadiran.`;
+      } else {
+        subEl.textContent = 'Klik salah satu kartu kelas di bawah untuk membuka lembar presensi manual pada tanggal & jam pelajaran terpilih.';
+      }
+
       if (classes.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-slate-400">Belum ada kelas terdaftar.</div>`;
+        grid.innerHTML = `
+          <div class="col-span-full bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-1.5">
+            <p class="text-sm font-bold text-amber-900">Belum Ada Kelas yang Ditugaskan ke Akun Anda</p>
+            <p class="text-xs text-amber-700">Silakan hubungi Admin untuk menetapkan daftar kelas dan mata pelajaran yang Anda ampu.</p>
+          </div>`;
         return;
       }
 
@@ -2331,6 +2457,11 @@
     }
 
     function selectChecklistClass(cls) {
+      const allowed = getAllowedClassesForCurrentUser();
+      if (!allowed.includes(cls)) {
+        showToast('Anda tidak memiliki akses ke kelas ini.', 'error');
+        return;
+      }
       activeChecklistClass = cls;
       document.getElementById('sessionClass').value = cls;
       updateSessionStats();
@@ -2448,7 +2579,7 @@
     }
 
     // =========================================================================
-    // 10. METODE 2: SCAN BARCODE / QR SISWA
+    // 10. METODE 2: SCAN BARCODE / QR SISWA (DENGAN VALIDASI KELAS GURU)
     // =========================================================================
     function startQrScanner() {
       if (isScannerRunning) return;
@@ -2519,6 +2650,13 @@
         return;
       }
 
+      // Cek apakah kelas siswa termasuk dalam kelas yang boleh diakses guru
+      const allowedClasses = getAllowedClassesForCurrentUser();
+      if (!allowedClasses.includes(student.className)) {
+        showToast(`Akses ditolak: Siswa ${student.name} berada di kelas ${student.className} (bukan kelas ajar Anda).`, 'error');
+        return;
+      }
+
       const activeClass = document.getElementById('sessionClass').value;
       if (student.className !== activeClass) {
         document.getElementById('sessionClass').value = student.className;
@@ -2554,6 +2692,11 @@
 
     function renderScanFeed() {
       const meta = getCurrentSessionMeta();
+      if (!meta.className) {
+        document.getElementById('scanCountBadge').textContent = `0 Tercatat`;
+        document.getElementById('scanFeedList').innerHTML = `<div class="text-center py-12 text-xs text-slate-400">Belum ada kelas aktif yang dipilih.</div>`;
+        return;
+      }
       const session = ensureCurrentSession();
       const studentsInClass = appState.students.filter(s => s.className === meta.className);
 
@@ -2598,11 +2741,11 @@
       const session = ensureCurrentSession();
       const studentsInClass = appState.students.filter(s => s.className === meta.className);
 
-      let h = [], s = [], i = [], a = [], belum = [];
+      let h = [], s = [], i = [], a = [];
       studentsInClass.forEach(st => {
         const rec = session.records[st.nis];
-        if (!rec) belum.push(st.name);
-        else if (rec.status === 'H') h.push(st.name);
+        if (!rec) return;
+        if (rec.status === 'H') h.push(st.name);
         else if (rec.status === 'S') s.push(st.name);
         else if (rec.status === 'I') i.push(st.name);
         else if (rec.status === 'A') a.push(st.name);
@@ -2674,17 +2817,26 @@ Hormat kami,
     }
 
     // =========================================================================
-    // 12. REKAP BERKALA & ANALISIS OTOMATIS
+    // 12. REKAP BERKALA & ANALISIS OTOMATIS (TERFILTER KELAS & MAPEL GURU)
     // =========================================================================
     function getFilteredSessions() {
       const periodFilter = document.getElementById('recapPeriodFilter').value;
       const classFilter = document.getElementById('recapClassFilter').value;
       const subjectFilter = document.getElementById('recapSubjectFilter').value;
 
+      const allowedClasses = getAllowedClassesForCurrentUser();
+      const allowedSubjectNames = getAllowedSubjectsForCurrentUser().map(s => s.name);
+
       const now = new Date();
       const todayStr = now.toISOString().split('T')[0];
 
       return Object.values(appState.sessions).filter(sess => {
+        if (!allowedClasses.includes(sess.className)) return false;
+        if (currentUser && currentUser.role === 'guru' && allowedSubjectNames.length > 0 && !allowedSubjectNames.includes(sess.subject)) {
+          return false;
+        }
+
+        if (classFilter === 'NONE') return false;
         if (classFilter !== 'ALL' && sess.className !== classFilter) return false;
         if (subjectFilter !== 'ALL' && sess.subject !== subjectFilter) return false;
 
@@ -2704,8 +2856,14 @@ Hormat kami,
     function renderRecapAndAnalytics() {
       const sessions = getFilteredSessions();
       const classFilter = document.getElementById('recapClassFilter').value;
+      const allowedClasses = getAllowedClassesForCurrentUser();
 
-      const targetStudents = appState.students.filter(st => classFilter === 'ALL' || st.className === classFilter);
+      const targetStudents = appState.students.filter(st => {
+        if (!allowedClasses.includes(st.className)) return false;
+        if (classFilter === 'NONE') return false;
+        return classFilter === 'ALL' || st.className === classFilter;
+      });
+
       const studentStats = {};
       targetStudents.forEach(st => {
         studentStats[st.nis] = { student: st, H: 0, S: 0, I: 0, A: 0, total: 0 };
@@ -2757,7 +2915,7 @@ Hormat kami,
 
       const ewList = document.getElementById('earlyWarningList');
       if (atRiskStudents.length === 0) {
-        ewList.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">Semua siswa berada dalam batas aman kehadiran (&ge; 80%).</div>`;
+        ewList.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">Semua siswa pada kelas ajar berada dalam batas aman kehadiran (&ge; 80%).</div>`;
       } else {
         ewList.innerHTML = atRiskStudents.map(item => {
           const pct = item.total > 0 ? Math.round((item.H / item.total) * 100) : 0;
@@ -2776,32 +2934,36 @@ Hormat kami,
       }
 
       const tbody = document.getElementById('recapMatrixBody');
-      tbody.innerHTML = Object.values(studentStats).map(item => {
-        const pct = item.total > 0 ? Math.round((item.H / item.total) * 100) : 0;
-        const pctBadge = item.total === 0
-          ? 'bg-slate-100 text-slate-500'
-          : pct >= 85 ? 'bg-emerald-100 text-emerald-700'
-          : pct >= 75 ? 'bg-amber-100 text-amber-700'
-          : 'bg-rose-100 text-rose-700';
+      if (Object.values(studentStats).length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-slate-400">Tidak ada data siswa untuk ditampilkan.</td></tr>`;
+      } else {
+        tbody.innerHTML = Object.values(studentStats).map(item => {
+          const pct = item.total > 0 ? Math.round((item.H / item.total) * 100) : 0;
+          const pctBadge = item.total === 0
+            ? 'bg-slate-100 text-slate-500'
+            : pct >= 85 ? 'bg-emerald-100 text-emerald-700'
+            : pct >= 75 ? 'bg-amber-100 text-amber-700'
+            : 'bg-rose-100 text-rose-700';
 
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4 text-xs font-mono text-slate-500">${item.student.nis}</td>
-            <td class="py-3 px-4 text-xs font-bold text-slate-900">${item.student.name}</td>
-            <td class="py-3 px-4 text-xs text-slate-600">${item.student.className}</td>
-            <td class="py-3 px-4 text-center text-xs font-bold text-emerald-700">${item.H}</td>
-            <td class="py-3 px-4 text-center text-xs font-bold text-amber-700">${item.S}</td>
-            <td class="py-3 px-4 text-center text-xs font-bold text-blue-700">${item.I}</td>
-            <td class="py-3 px-4 text-center text-xs font-bold text-rose-700">${item.A}</td>
-            <td class="py-3 px-4 text-center">
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded-full ${pctBadge}">${pct}%</span>
-            </td>
-            <td class="py-3 px-4 text-right">
-              <button onclick="sendSingleStudentWA('${item.student.nis}')" class="text-xs font-semibold text-emerald-700 hover:underline">Kirim WA</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 text-xs font-mono text-slate-500">${item.student.nis}</td>
+              <td class="py-3 px-4 text-xs font-bold text-slate-900">${item.student.name}</td>
+              <td class="py-3 px-4 text-xs text-slate-600">${item.student.className}</td>
+              <td class="py-3 px-4 text-center text-xs font-bold text-emerald-700">${item.H}</td>
+              <td class="py-3 px-4 text-center text-xs font-bold text-amber-700">${item.S}</td>
+              <td class="py-3 px-4 text-center text-xs font-bold text-blue-700">${item.I}</td>
+              <td class="py-3 px-4 text-center text-xs font-bold text-rose-700">${item.A}</td>
+              <td class="py-3 px-4 text-center">
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-full ${pctBadge}">${pct}%</span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <button onclick="sendSingleStudentWA('${item.student.nis}')" class="text-xs font-semibold text-emerald-700 hover:underline">Kirim WA</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
 
       renderAttendanceChart(totalH, totalS, totalI, totalA);
     }
@@ -2898,17 +3060,69 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
     }
 
     // =========================================================================
-    // 13. KARTU QR SISWA & MODAL TAMBAH SISWA CEPAT
+    // 13. MENU 4: QR CODE SISWA & KARTU PELAJAR TERINTEGRASI (DEPAN-BELAKANG)
     // =========================================================================
-    function renderStudentQRCards() {
+    function switchCardsSubTab(sub) {
+      activeCardsSubTab = sub;
+      const btnQr = document.getElementById('cards-subtab-qr_only');
+      const btnId = document.getElementById('cards-subtab-student_id');
+      const areaQr = document.getElementById('printable-qr-area');
+      const areaId = document.getElementById('printable-idcard-area');
+      const printLabel = document.getElementById('btnPrintCardsLabel');
+
+      if (sub === 'qr_only') {
+        btnQr.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition bg-white text-brand-600 shadow-2xs';
+        btnId.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        areaQr.classList.remove('hidden');
+        areaId.classList.add('hidden');
+        printLabel.textContent = 'Cetak Semua QR Code';
+      } else {
+        btnId.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition bg-white text-brand-600 shadow-2xs';
+        btnQr.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        areaId.classList.remove('hidden');
+        areaQr.classList.add('hidden');
+        printLabel.textContent = 'Cetak Kartu Pelajar';
+      }
+
+      renderActiveCardSubView();
+      safeCreateIcons();
+    }
+
+    function getFilteredStudentsForCards() {
       const filterClass = document.getElementById('cardClassFilter').value;
-      const list = appState.students.filter(s => filterClass === 'ALL' || s.className === filterClass);
+      const query = (document.getElementById('cardStudentSearch')?.value || '').toLowerCase();
+      const allowedClasses = getAllowedClassesForCurrentUser();
+
+      return appState.students.filter(s => {
+        if (!allowedClasses.includes(s.className)) return false;
+        if (filterClass === 'NONE') return false;
+        if (filterClass !== 'ALL' && s.className !== filterClass) return false;
+        if (query && !s.name.toLowerCase().includes(query) && !s.nis.toLowerCase().includes(query)) return false;
+        return true;
+      });
+    }
+
+    function renderActiveCardSubView() {
+      if (activeCardsSubTab === 'qr_only') {
+        renderStudentQRCards();
+      } else {
+        renderStudentIdCardsFrontBack();
+      }
+    }
+
+    function renderStudentQRCards() {
+      const list = getFilteredStudentsForCards();
       const container = document.getElementById('printable-qr-area');
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Tidak ada data siswa yang dapat ditampilkan.</div>`;
+        return;
+      }
 
       container.innerHTML = list.map(st => `
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col items-center text-center space-y-2.5">
           <div class="w-full flex items-center justify-between border-b border-slate-100 pb-2">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">KARTU PRESENSI</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">QR PRESENSI</span>
             <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${st.className}</span>
           </div>
           <div id="qr-box-${st.nis}" class="p-2 bg-white border border-slate-100 rounded-xl cursor-pointer" onclick="openSingleQrModal('${st.nis}')"></div>
@@ -2934,6 +3148,152 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
             });
           }
         });
+      }, 30);
+    }
+
+    function renderStudentIdCardsFrontBack() {
+      const list = getFilteredStudentsForCards();
+      const container = document.getElementById('printable-idcard-area');
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Tidak ada data siswa yang dapat ditampilkan.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(st => {
+        const initials = st.name
+          .split(' ')
+          .slice(0, 2)
+          .map(w => w[0])
+          .join('')
+          .toUpperCase();
+
+        return `
+          <div class="idcard-pair-row bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 no-print">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-900">${st.name}</span>
+                <span class="text-[11px] font-semibold bg-brand-50 text-brand-700 px-2 py-0.5 rounded-full">${st.className} • NIS ${st.nis}</span>
+              </div>
+              <span class="text-[11px] text-slate-400 font-medium">Format Cetak Depan &amp; Belakang (85.6 × 54 mm)</span>
+            </div>
+
+            <!-- PASANGAN DEPAN & BELAKANG KARTU PELAJAR -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center justify-items-center">
+
+              <!-- SISI DEPAN: KARTU PELAJAR RESMI -->
+              <div class="w-full max-w-[380px] aspect-[1.586/1] rounded-2xl overflow-hidden shadow-md border border-slate-300 relative bg-gradient-to-br from-brand-900 via-brand-700 to-indigo-800 text-white p-4 flex flex-col justify-between select-none">
+                <!-- Dekorasi Latar -->
+                <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
+                <div class="absolute -left-12 -bottom-14 w-40 h-40 rounded-full bg-amber-400/15 pointer-events-none"></div>
+
+                <!-- Header Sekolah -->
+                <div class="relative z-10 flex items-center justify-between border-b border-white/20 pb-2">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow-xs">
+                      <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <p class="text-[11px] font-extrabold tracking-wide uppercase leading-none">Kartu Tanda Pelajar</p>
+                      <p class="text-[9px] text-blue-200 font-medium mt-0.5">PresensiMapel Academic Smart Card</p>
+                    </div>
+                  </div>
+                  <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-white/15 border border-white/20">
+                    TP 2026/2027
+                  </span>
+                </div>
+
+                <!-- Isi Identitas Siswa -->
+                <div class="relative z-10 flex items-center gap-3.5 my-auto py-1">
+                  <!-- Kotak Foto / Avatar Siswa -->
+                  <div class="w-16 h-20 rounded-xl bg-white/15 border-2 border-amber-300/80 flex flex-col items-center justify-center shrink-0 shadow-inner">
+                    <span class="text-lg font-extrabold tracking-tight text-amber-200">${initials}</span>
+                    <span class="text-[8px] uppercase tracking-wider text-blue-100 mt-0.5">SISWA</span>
+                  </div>
+
+                  <!-- Rincian Data -->
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div>
+                      <p class="text-[9px] uppercase tracking-wider text-blue-200">Nama Lengkap</p>
+                      <p class="text-sm font-extrabold text-white leading-tight truncate">${st.name}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-0.5">
+                      <div>
+                        <p class="text-[8px] uppercase tracking-wider text-blue-200">NIS / ID</p>
+                        <p class="text-[11px] font-mono font-bold text-amber-300">${st.nis}</p>
+                      </div>
+                      <div>
+                        <p class="text-[8px] uppercase tracking-wider text-blue-200">Kelas</p>
+                        <p class="text-[11px] font-bold text-white">${st.className}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Footer Sisi Depan -->
+                <div class="relative z-10 flex items-center justify-between text-[9px] text-blue-100 border-t border-white/15 pt-1.5">
+                  <span>Berlaku selama berstatus siswa aktif</span>
+                  <span class="font-bold text-amber-300">SISI DEPAN</span>
+                </div>
+              </div>
+
+              <!-- SISI BELAKANG: QR CODE PRESENSI TERINTEGRASI -->
+              <div class="w-full max-w-[380px] aspect-[1.586/1] rounded-2xl overflow-hidden shadow-md border border-slate-300 relative bg-slate-50 text-slate-800 p-4 flex flex-col justify-between select-none">
+                <!-- Header Sisi Belakang -->
+                <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700">
+                    QR Code Presensi Jam Pelajaran
+                  </span>
+                  <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                    SISI BELAKANG
+                  </span>
+                </div>
+
+                <!-- Konten QR + Ketentuan -->
+                <div class="flex items-center gap-3.5 my-auto py-1">
+                  <div class="p-2 bg-white rounded-xl border border-slate-200 shadow-2xs shrink-0 flex flex-col items-center">
+                    <div id="idcard-qr-${st.nis}"></div>
+                    <span class="text-[9px] font-mono font-bold text-slate-700 mt-1">${st.nis}</span>
+                  </div>
+
+                  <div class="space-y-1.5 text-[10px] text-slate-600 leading-snug">
+                    <p class="font-bold text-slate-900">Petunjuk Penggunaan:</p>
+                    <ol class="list-decimal pl-3.5 space-y-0.5 text-[9.5px]">
+                      <li>Pindai QR Code ini pada kamera perangkat guru atau scanner kelas saat jam pelajaran dimulai.</li>
+                      <li>Kartu bersifat pribadi dan dilarang dipinjamkan kepada siswa lain.</li>
+                      <li>Apabila kartu hilang, segera lapor ke Waka Kesiswaan / Admin.</li>
+                    </ol>
+                  </div>
+                </div>
+
+                <!-- Footer Pengesahan -->
+                <div class="flex items-center justify-between border-t border-slate-200 pt-1.5 text-[9px] text-slate-500">
+                  <span>Terintegrasi PresensiMapel Pro</span>
+                  <span class="font-bold text-slate-800">Kepala Sekolah / Kesiswaan</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      setTimeout(() => {
+        list.forEach(st => {
+          const el = document.getElementById(`idcard-qr-${st.nis}`);
+          if (el) {
+            el.innerHTML = '';
+            new QRCode(el, {
+              text: st.nis,
+              width: 86,
+              height: 86,
+              colorDark: '#0f172a',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          }
+        });
+        safeCreateIcons();
       }, 30);
     }
 
@@ -2982,7 +3342,7 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
     }
 
     // =========================================================================
-    // 14. PENGATURAN MASTER DATA (GURU, SISWA PER KELAS, MAPEL + EXCEL)
+    // 14. PENGATURAN MASTER DATA (GURU + MAPELNYA, SISWA PER KELAS, MAPEL)
     // =========================================================================
     function switchMasterSubTab(sub) {
       ['teachers', 'students', 'subjects'].forEach(key => {
@@ -2997,16 +3357,37 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
         }
       });
 
+      if (sub === 'teachers') {
+        renderTeacherMasterSubjectsChecklist();
+      }
       if (sub === 'students') {
         backToMasterClassGrid();
       }
       safeCreateIcons();
     }
 
-    // --- 14A. MASTER GURU ---
+    // --- 14A. MASTER GURU (TERMASUK MATA PELAJARAN GURU) ---
+    function renderTeacherMasterSubjectsChecklist(selectedSubjects = []) {
+      const box = document.getElementById('teacherMasterSubjectsChecklist');
+      if (!box) return;
+      const subjects = appState.subjects.length ? appState.subjects : DEFAULT_SUBJECTS;
+      box.innerHTML = subjects.map(s => {
+        const checked = selectedSubjects.includes(s.name) ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 bg-white px-2 py-1.5 rounded-lg border border-slate-200/80 cursor-pointer hover:border-brand-400">
+            <input type="checkbox" value="${s.name}" ${checked} class="rounded text-brand-600 focus:ring-brand-500" />
+            <span class="truncate">${s.name}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
     function renderMasterTeachersTable() {
       const q = (document.getElementById('searchMasterTeacher').value || '').toLowerCase();
-      const filtered = appState.teachers.filter(t => t.name.toLowerCase().includes(q) || t.nip.toLowerCase().includes(q));
+      const filtered = appState.teachers.filter(t => {
+        const subjText = (t.subjects || []).join(' ').toLowerCase();
+        return t.name.toLowerCase().includes(q) || t.nip.toLowerCase().includes(q) || subjText.includes(q);
+      });
       document.getElementById('countMasterTeachers').textContent = filtered.length;
 
       const tbody = document.getElementById('masterTeachersBody');
@@ -3015,17 +3396,27 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(t => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4 text-xs font-mono text-slate-500">${t.nip}</td>
-          <td class="py-3 px-4 text-xs font-bold text-slate-900">${t.name}</td>
-          <td class="py-3 px-4 text-xs text-slate-600">${t.phone || '-'}</td>
-          <td class="py-3 px-4 text-right space-x-1">
-            <button onclick="editTeacher('${t.id}')" class="text-xs font-semibold text-brand-600 hover:bg-brand-50 px-2 py-1 rounded-lg">Edit</button>
-            <button onclick="deleteTeacher('${t.id}')" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Hapus</button>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = filtered.map(t => {
+        const subjs = Array.isArray(t.subjects) ? t.subjects : [];
+        const subjBadges = subjs.length
+          ? subjs.map(s => `<span class="inline-block text-[10px] font-bold bg-brand-50 text-brand-700 border border-brand-200/70 px-2 py-0.5 rounded-md mr-1 mb-1">${s}</span>`).join('')
+          : `<span class="text-[11px] italic text-slate-400">Belum diatur</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 text-xs font-mono text-slate-500">${t.nip}</td>
+            <td class="py-3 px-4">
+              <p class="text-xs font-bold text-slate-900">${t.name}</p>
+              <p class="text-[11px] text-slate-400">${t.phone || '-'}</p>
+            </td>
+            <td class="py-3 px-4">${subjBadges}</td>
+            <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+              <button onclick="editTeacher('${t.id}')" class="text-xs font-semibold text-brand-600 hover:bg-brand-50 px-2 py-1 rounded-lg">Edit</button>
+              <button onclick="deleteTeacher('${t.id}')" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function saveTeacherForm(e) {
@@ -3036,12 +3427,15 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       let phone = document.getElementById('teacherPhoneInput').value.trim().replace(/\D/g, '');
       if (phone.startsWith('0')) phone = '62' + phone.slice(1);
 
+      const checkedBoxes = document.querySelectorAll('#teacherMasterSubjectsChecklist input[type="checkbox"]:checked');
+      const subjects = Array.from(checkedBoxes).map(cb => cb.value);
+
       if (id) {
         const idx = appState.teachers.findIndex(t => t.id === id);
-        if (idx !== -1) appState.teachers[idx] = { id, nip, name, phone };
-        showToast('Data guru berhasil diperbarui.', 'success');
+        if (idx !== -1) appState.teachers[idx] = { id, nip, name, phone, subjects };
+        showToast('Data guru & mata pelajaran diperbarui.', 'success');
       } else {
-        appState.teachers.push({ id: 'T-' + Date.now(), nip, name, phone });
+        appState.teachers.push({ id: 'T-' + Date.now(), nip, name, phone, subjects });
         showToast('Guru baru berhasil ditambahkan.', 'success');
       }
 
@@ -3058,6 +3452,7 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       document.getElementById('teacherNipInput').value = t.nip;
       document.getElementById('teacherNameInput').value = t.name;
       document.getElementById('teacherPhoneInput').value = t.phone || '';
+      renderTeacherMasterSubjectsChecklist(t.subjects || []);
       document.getElementById('teacherFormTitle').textContent = 'Edit Data Guru';
       document.getElementById('btnSaveTeacher').textContent = 'Simpan Perubahan';
       document.getElementById('btnCancelEditTeacher').classList.remove('hidden');
@@ -3068,6 +3463,7 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       document.getElementById('teacherNipInput').value = '';
       document.getElementById('teacherNameInput').value = '';
       document.getElementById('teacherPhoneInput').value = '';
+      renderTeacherMasterSubjectsChecklist([]);
       document.getElementById('teacherFormTitle').textContent = 'Tambah Guru Baru';
       document.getElementById('btnSaveTeacher').textContent = 'Simpan Data Guru';
       document.getElementById('btnCancelEditTeacher').classList.add('hidden');
@@ -3320,7 +3716,7 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       let data = [];
       let filename = '';
       if (type === 'teachers') {
-        data = [{ NIP: '198701012015021001', Nama_Guru: 'Dra. Ratna Sari, M.Pd.', No_WA: '6281234567890' }];
+        data = [{ NIP: '198701012015021001', Nama_Guru: 'Dra. Ratna Sari, M.Pd.', No_WA: '6281234567890', Mata_Pelajaran: 'Matematika Wajib, Fisika' }];
         filename = 'Template_Master_Guru.xlsx';
       } else if (type === 'students') {
         data = [{ NIS: '20262001', Nama_Siswa: 'Nabila Putri', Kelas: 'X-IPA-1', No_WA_Ortu: '6281234567891' }];
@@ -3369,8 +3765,10 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
               const name = String(r.Nama_Guru || r.Nama || '').trim();
               let phone = String(r.No_WA || r.WA || '').replace(/\D/g, '');
               if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+              const rawSubjs = String(r.Mata_Pelajaran || r.Mapel || '').trim();
+              const subjects = rawSubjs ? rawSubjs.split(',').map(x => x.trim()).filter(Boolean) : [];
               if (name) {
-                appState.teachers.push({ id: 'T-' + Date.now() + Math.random().toString(36).slice(2, 5), nip: nip || '-', name, phone });
+                appState.teachers.push({ id: 'T-' + Date.now() + Math.random().toString(36).slice(2, 5), nip: nip || '-', name, phone, subjects });
                 added++;
               }
             } else if (type === 'students') {
@@ -3412,16 +3810,87 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
     }
 
     // =========================================================================
-    // 15. KELOLA AKUN & MATA PELAJARAN KHUSUS GURU
+    // 15. KELOLA AKUN: MULTI-MAPEL & KELAS AJAR GURU OLEH ADMIN
     // =========================================================================
-    function toggleTeacherSubjectField() {
+    function toggleTeacherAssignmentFields() {
       const roleVal = document.getElementById('accRoleInput').value;
-      const wrapper = document.getElementById('accTeacherSubjectWrapper');
+      const wrapper = document.getElementById('accTeacherAssignmentWrapper');
       if (roleVal === 'guru') {
         wrapper.classList.remove('hidden');
       } else {
         wrapper.classList.add('hidden');
       }
+    }
+
+    function toggleAllCheckboxes(containerId, state) {
+      document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => {
+        cb.checked = state;
+      });
+    }
+
+    function renderAccountAssignmentCheckboxes(selectedSubjects = [], selectedClasses = []) {
+      // Preset Guru dari Master Data Guru
+      const presetSelect = document.getElementById('accTeacherPresetSelect');
+      if (presetSelect) {
+        presetSelect.innerHTML =
+          `<option value="">-- Ambil dari Master Guru --</option>` +
+          appState.teachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      }
+
+      // Checkboxes Multi-Mapel
+      const subjBox = document.getElementById('accSubjectCheckboxes');
+      const subjects = appState.subjects.length ? appState.subjects : DEFAULT_SUBJECTS;
+      if (subjBox) {
+        subjBox.innerHTML = subjects.map(s => {
+          const checked = selectedSubjects.includes(s.name) ? 'checked' : '';
+          return `
+            <label class="flex items-center gap-2 text-xs font-medium text-slate-700 px-2 py-1 rounded hover:bg-brand-50 cursor-pointer">
+              <input type="checkbox" value="${s.name}" ${checked} class="rounded text-brand-600 focus:ring-brand-500" />
+              <span class="truncate">${s.name}</span>
+            </label>
+          `;
+        }).join('');
+      }
+
+      // Checkboxes Multi-Kelas Ajar
+      const clsBox = document.getElementById('accClassCheckboxes');
+      const allClasses = [...new Set(appState.students.map(s => s.className))].sort();
+      if (clsBox) {
+        clsBox.innerHTML = allClasses.map(cls => {
+          const checked = selectedClasses.includes(cls) ? 'checked' : '';
+          return `
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 px-2 py-1 rounded hover:bg-brand-50 cursor-pointer">
+              <input type="checkbox" value="${cls}" ${checked} class="rounded text-brand-600 focus:ring-brand-500" />
+              <span class="truncate">${cls}</span>
+            </label>
+          `;
+        }).join('');
+      }
+    }
+
+    function applyTeacherPresetToAccountForm() {
+      const teacherId = document.getElementById('accTeacherPresetSelect').value;
+      if (!teacherId) return;
+      const teacher = appState.teachers.find(t => t.id === teacherId);
+      if (!teacher) return;
+
+      document.getElementById('accFullNameInput').value = teacher.name;
+      // Buat saran username otomatis dari nama
+      const cleanUser = teacher.name
+        .toLowerCase()
+        .replace(/^(drs\.|dr\.|ir\.|h\.|hj\.)\s*/g, '')
+        .split(',')[0]
+        .trim()
+        .replace(/[^a-z0-9]+/g, '.')
+        .replace(/^\.|\.$/g, '');
+      if (!document.getElementById('accUsernameInput').value) {
+        document.getElementById('accUsernameInput').value = cleanUser;
+      }
+      document.getElementById('accRoleInput').value = 'guru';
+      toggleTeacherAssignmentFields();
+      // Centang otomatis mapel guru sesuai Master Data Guru
+      const currentlyCheckedClasses = Array.from(document.querySelectorAll('#accClassCheckboxes input[type="checkbox"]:checked')).map(c => c.value);
+      renderAccountAssignmentCheckboxes(teacher.subjects || [], currentlyCheckedClasses);
     }
 
     function renderAccountsTable() {
@@ -3435,21 +3904,35 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
         guru: '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Guru Mapel</span>'
       };
 
-      tbody.innerHTML = list.map(acc => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4">
-            <p class="text-xs font-bold text-slate-900">${acc.fullName}</p>
-            ${acc.role === 'guru' && acc.assignedSubject ? `<span class="inline-block mt-0.5 text-[10px] font-semibold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">Mapel: ${acc.assignedSubject}</span>` : ''}
-          </td>
-          <td class="py-3 px-4 text-xs font-mono text-slate-600">${acc.username}</td>
-          <td class="py-3 px-4">${roleBadge[acc.role] || acc.role}</td>
-          <td class="py-3 px-4 text-[11px] font-mono text-slate-400">${acc.hashPreview}</td>
-          <td class="py-3 px-4 text-right space-x-1">
-            <button onclick="editAccount('${acc.id}')" class="text-xs font-semibold text-brand-600 hover:bg-brand-50 px-2 py-1 rounded-lg">Edit</button>
-            <button onclick="deleteAccountItem('${acc.id}')" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Hapus</button>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = list.map(acc => {
+        let assignmentHtml = '';
+        if (acc.role === 'guru') {
+          const mapelStr = acc.assignedSubjects.length ? acc.assignedSubjects.join(', ') : 'Belum diatur';
+          const kelasStr = acc.assignedClasses.length ? acc.assignedClasses.join(', ') : 'Belum diatur';
+          assignmentHtml = `
+            <div class="mt-1 space-y-0.5">
+              <p class="text-[10px] font-semibold text-brand-700">Mapel: ${mapelStr}</p>
+              <p class="text-[10px] font-semibold text-emerald-700">Kelas: ${kelasStr}</p>
+            </div>
+          `;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4">
+              <p class="text-xs font-bold text-slate-900">${acc.fullName}</p>
+              ${assignmentHtml}
+            </td>
+            <td class="py-3 px-4 text-xs font-mono text-slate-600">${acc.username}</td>
+            <td class="py-3 px-4">${roleBadge[acc.role] || acc.role}</td>
+            <td class="py-3 px-4 text-[11px] font-mono text-slate-400">${acc.hashPreview}</td>
+            <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+              <button onclick="editAccount('${acc.id}')" class="text-xs font-semibold text-brand-600 hover:bg-brand-50 px-2 py-1 rounded-lg">Edit</button>
+              <button onclick="deleteAccountItem('${acc.id}')" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     async function saveAccountForm(e) {
@@ -3458,14 +3941,33 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       const fullName = document.getElementById('accFullNameInput').value;
       const username = document.getElementById('accUsernameInput').value;
       const role = document.getElementById('accRoleInput').value;
-      const assignedSubject = document.getElementById('accSubjectInput').value;
       const plainPassword = document.getElementById('accPasswordInput').value;
 
+      const assignedSubjects = Array.from(document.querySelectorAll('#accSubjectCheckboxes input[type="checkbox"]:checked')).map(c => c.value);
+      const assignedClasses = Array.from(document.querySelectorAll('#accClassCheckboxes input[type="checkbox"]:checked')).map(c => c.value);
+
       try {
-        await AuthVault.upsertAccount({ id, fullName, username, role, assignedSubject, plainPassword });
+        const savedId = await AuthVault.upsertAccount({
+          id,
+          fullName,
+          username,
+          role,
+          assignedSubjects,
+          assignedClasses,
+          plainPassword
+        });
+
+        // Jika admin mengedit akun yang sedang aktif dipakai, perbarui sesi langsung
+        const refreshed = AuthVault.refreshActiveSessionIfMatch(savedId);
+        if (refreshed) {
+          currentUser = refreshed;
+          syncDropdownOptions();
+          refreshAllViews();
+        }
+
         resetAccountForm();
         renderAccountsTable();
-        showToast(id ? 'Akun berhasil diperbarui.' : 'Akun baru berhasil dienkripsi & disimpan.', 'success');
+        showToast(id ? 'Akun & penugasan guru berhasil diperbarui.' : 'Akun baru berhasil dienkripsi & disimpan.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -3478,22 +3980,23 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       document.getElementById('accFullNameInput').value = acc.fullName;
       document.getElementById('accUsernameInput').value = acc.username;
       document.getElementById('accRoleInput').value = acc.role;
-      toggleTeacherSubjectField();
-      document.getElementById('accSubjectInput').value = acc.assignedSubject || '';
+      toggleTeacherAssignmentFields();
+      renderAccountAssignmentCheckboxes(acc.assignedSubjects || [], acc.assignedClasses || []);
       document.getElementById('accPasswordInput').value = '';
       document.getElementById('accPasswordHint').textContent = '(Kosongkan jika tidak ingin mengganti sandi)';
-      document.getElementById('accountFormTitle').textContent = 'Edit Akun Pengguna';
+      document.getElementById('accountFormTitle').textContent = 'Edit Akun & Penugasan Guru';
       document.getElementById('btnSaveAccount').textContent = 'Simpan Perubahan';
       document.getElementById('btnCancelEditAccount').classList.remove('hidden');
     }
 
     function resetAccountForm() {
       document.getElementById('editAccountId').value = '';
+      document.getElementById('accTeacherPresetSelect').value = '';
       document.getElementById('accFullNameInput').value = '';
       document.getElementById('accUsernameInput').value = '';
       document.getElementById('accRoleInput').value = 'guru';
-      toggleTeacherSubjectField();
-      document.getElementById('accSubjectInput').value = '';
+      toggleTeacherAssignmentFields();
+      renderAccountAssignmentCheckboxes([], []);
       document.getElementById('accPasswordInput').value = '';
       document.getElementById('accPasswordHint').textContent = '(Min. 6 karakter)';
       document.getElementById('accountFormTitle').textContent = 'Tambah Akun Pengguna Baru';
@@ -3532,7 +4035,7 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
     function exportBackupJSON() {
       const payload = {
         app: 'PresensiMapel Pro',
-        version: '3.0',
+        version: '3.2',
         exportedAt: new Date().toISOString(),
         exportedBy: currentUser ? currentUser.fullName : 'System',
         data: appState
@@ -3572,7 +4075,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
             appState.students = importedData.students || [];
             appState.sessions = importedData.sessions || {};
           } else {
-            // Mode Merge
             (importedData.teachers || []).forEach(t => {
               if (!appState.teachers.some(x => x.nip === t.nip && x.name === t.name)) {
                 appState.teachers.push(t);
@@ -3620,7 +4122,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
         summary: `${appState.students.length} Siswa • ${Object.keys(appState.sessions).length} Sesi`,
         data: JSON.parse(JSON.stringify(appState))
       });
-      // Simpan maks 5 snapshot terakhir
       localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(snaps.slice(0, 5)));
       renderLocalSnapshotsList();
       showToast('Snapshot arsip lokal berhasil disimpan.', 'success');
