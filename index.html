@@ -28,6 +28,245 @@
   <!-- SheetJS (XLSX) untuk Import & Export Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+  <!-- ========================================================= -->
+  <!-- FIREBASE CLOUD ENGINE (POINT 2, 3, & 4 TERINTEGRASI)      -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import {
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      doc,
+      setDoc,
+      getDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    // =========================================================================
+    // 1. KONFIGURASI FIREBASE (GANTI DENGAN MILIK PROYEK presensi-mapel-pro)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "GANTI_DENGAN_API_KEY_ANDA",
+      authDomain: "presensi-mapel-pro.firebaseapp.com",
+      projectId: "presensi-mapel-pro",
+      storageBucket: "presensi-mapel-pro.appspot.com",
+      messagingSenderId: "GANTI_DENGAN_SENDER_ID",
+      appId: "GANTI_DENGAN_APP_ID"
+    };
+
+    const isConfigReady = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("GANTI_");
+
+    let db = null;
+    let auth = null;
+    let saveDebounceTimer = null;
+    let vaultDebounceTimer = null;
+    let isApplyingRemoteSnapshot = false;
+    const SCHOOL_WORKSPACE_ID = "default_school_workspace_v1";
+
+    function updateCloudStatusUI(state, label) {
+      const badge = document.getElementById("cloudSyncBadge");
+      const textEl = document.getElementById("cloudSyncText");
+      const dotEl = document.getElementById("cloudSyncDot");
+      if (!badge || !textEl || !dotEl) return;
+
+      const styles = {
+        online: {
+          wrap: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          dot: "bg-emerald-500"
+        },
+        syncing: {
+          wrap: "bg-amber-50 text-amber-700 border-amber-200",
+          dot: "bg-amber-500 animate-ping"
+        },
+        offline: {
+          wrap: "bg-slate-100 text-slate-600 border-slate-200",
+          dot: "bg-slate-400"
+        },
+        error: {
+          wrap: "bg-rose-50 text-rose-700 border-rose-200",
+          dot: "bg-rose-500"
+        }
+      };
+
+      const st = styles[state] || styles.offline;
+      badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition ${st.wrap}`;
+      dotEl.className = `w-2 h-2 rounded-full ${st.dot}`;
+      textEl.textContent = label;
+    }
+
+    // =========================================================================
+    // 2. INISIALISASI FIREBASE DENGAN AUTO-SAVE & OFFLINE MODE
+    // =========================================================================
+    if (isConfigReady) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = initializeFirestore(app, {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager()
+          })
+        });
+        auth = getAuth(app);
+
+        window.addEventListener("online", () => updateCloudStatusUI("online", "Cloud Sync Aktif"));
+        window.addEventListener("offline", () => updateCloudStatusUI("offline", "Mode Offline (Auto-Cache)"));
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            startRealtimeCloudSync();
+          } else {
+            signInAnonymously(auth).catch((err) => {
+              console.warn("Auth anonim gagal, cek metode Sign-in di Firebase Console:", err);
+              updateCloudStatusUI("error", "Auth Belum Aktif");
+            });
+          }
+        });
+      } catch (err) {
+        console.error("Inisialisasi Firebase gagal:", err);
+        updateCloudStatusUI("error", "Config Error");
+      }
+    } else {
+      window.addEventListener("DOMContentLoaded", () => {
+        updateCloudStatusUI("offline", "Lokal (Isi Config Firebase)");
+      });
+    }
+
+    // =========================================================================
+    // 3. MESIN UTAMA: REAL-TIME SYNC, PULL, EXPORT & IMPORT UTUH
+    // =========================================================================
+    function startRealtimeCloudSync() {
+      if (!db) return;
+      updateCloudStatusUI(navigator.onLine ? "online" : "offline", navigator.onLine ? "Cloud Sync Aktif" : "Mode Offline");
+
+      // A. Listener Real-Time Data Utama (Guru, Siswa, Mapel, Sesi Presensi)
+      const mainDocRef = doc(db, "presensi_workspaces", SCHOOL_WORKSPACE_ID, "collections", "main_state");
+      onSnapshot(mainDocRef, { includeMetadataChanges: true }, (snap) => {
+        if (snap.exists() && !snap.metadata.hasPendingWrites) {
+          const remote = snap.data();
+          if (remote && remote.payloadJson && typeof window.__applyRemoteAppState === "function") {
+            try {
+              isApplyingRemoteSnapshot = true;
+              const parsed = JSON.parse(remote.payloadJson);
+              window.__applyRemoteAppState(parsed);
+            } catch (e) {
+              console.error("Gagal parsing data remote:", e);
+            } finally {
+              isApplyingRemoteSnapshot = false;
+            }
+          }
+        }
+        if (!snap.metadata.hasPendingWrites) {
+          updateCloudStatusUI(navigator.onLine ? "online" : "offline", navigator.onLine ? "Tersinkron Cloud" : "Tersimpan Offline");
+        }
+      }, (error) => {
+        console.warn("Firestore listener warning:", error);
+        updateCloudStatusUI("error", "Cek Rules Firestore");
+      });
+
+      // B. Listener Real-Time Akun Pengguna (Vault)
+      const vaultDocRef = doc(db, "presensi_workspaces", SCHOOL_WORKSPACE_ID, "collections", "accounts_vault");
+      onSnapshot(vaultDocRef, { includeMetadataChanges: true }, (snap) => {
+        if (snap.exists() && !snap.metadata.hasPendingWrites) {
+          const remote = snap.data();
+          if (remote && remote.encodedVault && typeof window.__applyRemoteVault === "function") {
+            window.__applyRemoteVault(remote.encodedVault);
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. AUTO-SAVE DENGAN DEBOUNCE 800ms (HEMAT KUOTA WRITE FIRESTORE)
+    // =========================================================================
+    window.FirebaseBridge = {
+      isEnabled() {
+        return Boolean(db && isConfigReady);
+      },
+
+      scheduleAutoSaveState(stateObject) {
+        if (!db || !isConfigReady || isApplyingRemoteSnapshot) return;
+        updateCloudStatusUI("syncing", "Menyimpan...");
+        clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(async () => {
+          try {
+            const mainDocRef = doc(db, "presensi_workspaces", SCHOOL_WORKSPACE_ID, "collections", "main_state");
+            await setDoc(mainDocRef, {
+              payloadJson: JSON.stringify(stateObject),
+              updatedAt: serverTimestamp(),
+              updatedBy: window.currentUser ? window.currentUser.fullName : "System"
+            }, { merge: true });
+            updateCloudStatusUI(navigator.onLine ? "online" : "offline", navigator.onLine ? "Tersinkron Cloud" : "Antrean Offline");
+          } catch (err) {
+            console.error("Auto-save Firestore gagal:", err);
+            updateCloudStatusUI("error", "Gagal Sync Cloud");
+          }
+        }, 800);
+      },
+
+      scheduleAutoSaveVault(encodedVaultString) {
+        if (!db || !isConfigReady) return;
+        clearTimeout(vaultDebounceTimer);
+        vaultDebounceTimer = setTimeout(async () => {
+          try {
+            const vaultDocRef = doc(db, "presensi_workspaces", SCHOOL_WORKSPACE_ID, "collections", "accounts_vault");
+            await setDoc(vaultDocRef, {
+              encodedVault: encodedVaultString,
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+          } catch (err) {
+            console.error("Auto-save Vault gagal:", err);
+          }
+        }, 800);
+      },
+
+      async forcePullFromCloud() {
+        if (!db || !isConfigReady) {
+          if (typeof window.showToast === "function") {
+            window.showToast("Konfigurasi Firebase belum diisi.", "error");
+          }
+          return false;
+        }
+        updateCloudStatusUI("syncing", "Menarik Data...");
+        try {
+          const mainDocRef = doc(db, "presensi_workspaces", SCHOOL_WORKSPACE_ID, "collections", "main_state");
+          const snap = await getDoc(mainDocRef);
+          if (snap.exists() && snap.data().payloadJson) {
+            isApplyingRemoteSnapshot = true;
+            window.__applyRemoteAppState(JSON.parse(snap.data().payloadJson));
+            isApplyingRemoteSnapshot = false;
+            updateCloudStatusUI("online", "Tersinkron Cloud");
+            return true;
+          }
+          updateCloudStatusUI("online", "Cloud Masih Kosong");
+          return false;
+        } catch (err) {
+          console.error("Force pull error:", err);
+          updateCloudStatusUI("error", "Gagal Tarik Data");
+          return false;
+        }
+      },
+
+      async forcePushNow(stateObject) {
+        if (!db || !isConfigReady) return;
+        clearTimeout(saveDebounceTimer);
+        updateCloudStatusUI("syncing", "Mengunggah...");
+        const mainDocRef = doc(db, "presensi_workspaces", SCHOOL_WORKSPACE_ID, "collections", "main_state");
+        await setDoc(mainDocRef, {
+          payloadJson: JSON.stringify(stateObject),
+          updatedAt: serverTimestamp(),
+          updatedBy: window.currentUser ? window.currentUser.fullName : "System"
+        }, { merge: true });
+        updateCloudStatusUI(navigator.onLine ? "online" : "offline", "Tersinkron Cloud");
+      }
+    };
+  </script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -286,9 +525,9 @@
           <div class="mt-4 flex items-center justify-between text-[11px] text-slate-400">
             <span class="inline-flex items-center gap-1">
               <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-              <span>Enkripsi Sesi SHA-256 Aktif</span>
+              <span>Enkripsi Sesi SHA-256 + Cloud Sync</span>
             </span>
-            <span>PresensiMapel Pro v3.2</span>
+            <span>PresensiMapel Pro v3.5</span>
           </div>
         </div>
       </div>
@@ -317,7 +556,7 @@
               <h1 class="font-extrabold text-base tracking-tight text-slate-900 leading-none truncate">
                 Presensi<span class="text-brand-600">Mapel</span>
               </h1>
-              <p class="text-[11px] text-slate-500 font-medium mt-0.5 truncate">Realtime &amp; Analisis</p>
+              <p class="text-[11px] text-slate-500 font-medium mt-0.5 truncate">Realtime &amp; Cloud Sync</p>
             </div>
           </div>
 
@@ -426,9 +665,15 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2.5 shrink-0">
-            <div class="hidden md:flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full text-xs font-semibold">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- Status Firebase Real-Time & Offline Cache -->
+            <button onclick="manualPullFromFirebase()" title="Klik untuk tarik data terbaru dari Cloud" id="cloudSyncBadge"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border bg-slate-100 text-slate-600 border-slate-200 transition">
+              <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="cloudSyncText">Menghubungkan...</span>
+            </button>
+
+            <div class="hidden xl:flex items-center gap-2 bg-slate-50 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full text-xs font-semibold">
               <span id="liveClock">Memuat waktu...</span>
             </div>
 
@@ -1187,7 +1432,7 @@
             </div>
             <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
               <i data-lucide="shield-check" class="w-4 h-4"></i>
-              <span>Vault SHA-256 Aktif</span>
+              <span>Vault SHA-256 + Cloud</span>
             </span>
           </div>
 
@@ -1316,14 +1561,20 @@
         <section id="view-backup" data-roles="admin,waka" class="hidden space-y-5">
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Arsip &amp; Cadangkan Data Sistem</h2>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Arsip, Sinkronisasi Cloud &amp; Cadangkan Data</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                Simpan seluruh database aplikasi (Guru, Siswa, Mata Pelajaran, dan Riwayat Kehadiran) menjadi berkas arsip atau pulihkan kembali kapan saja.
+                Simpan seluruh database aplikasi (Guru, Siswa, Mata Pelajaran, dan Riwayat Kehadiran) menjadi berkas arsip atau sinkronkan langsung dengan Firebase Cloud.
               </p>
             </div>
-            <div class="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-100 px-3.5 py-2 rounded-xl">
-              <i data-lucide="hard-drive" class="w-4 h-4 text-brand-600"></i>
-              <span id="backupTotalRecordsLabel">Memuat statistik...</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="manualPullFromFirebase()" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-2 rounded-xl transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Tarik dari Cloud</span>
+              </button>
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-100 px-3.5 py-2 rounded-xl">
+                <i data-lucide="hard-drive" class="w-4 h-4 text-brand-600"></i>
+                <span id="backupTotalRecordsLabel">Memuat statistik...</span>
+              </div>
             </div>
           </div>
 
@@ -1377,7 +1628,7 @@
                 </div>
                 <h3 class="text-base font-extrabold text-slate-900">2. Tarik / Pulihkan Data Arsip (Import)</h3>
                 <p class="text-xs text-slate-600 leading-relaxed">
-                  Unggah berkas cadangan <strong>.json</strong> yang sebelumnya telah diunduh untuk memulihkan atau menggabungkan riwayat kehadiran dan data master.
+                  Unggah berkas cadangan <strong>.json</strong> yang sebelumnya telah diunduh untuk memulihkan atau menggabungkan riwayat kehadiran dan data master (otomatis terunggah ke Firebase).
                 </p>
 
                 <div class="space-y-2 pt-1">
@@ -1681,8 +1932,24 @@
       }
 
       function persistVault() {
-        localStorage.setItem(VAULT_KEY, encodeStore(privateAccounts));
+        const encoded = encodeStore(privateAccounts);
+        localStorage.setItem(VAULT_KEY, encoded);
+        if (window.FirebaseBridge && typeof window.FirebaseBridge.scheduleAutoSaveVault === 'function') {
+          window.FirebaseBridge.scheduleAutoSaveVault(encoded);
+        }
       }
+
+      // Sinkronisasi akun dari Firebase Cloud saat diperbarui dari perangkat lain
+      window.__applyRemoteVault = (encodedVault) => {
+        const parsed = decodeStore(encodedVault);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          privateAccounts = parsed.map(normalizeAccountRecord);
+          localStorage.setItem(VAULT_KEY, encodedVault);
+          if (typeof renderAccountsTable === 'function') {
+            renderAccountsTable();
+          }
+        }
+      };
 
       return {
         init: initVault,
@@ -1844,32 +2111,68 @@
       sessions: {}
     };
 
-    let currentUser = null;
+    window.currentUser = null;
     let html5QrCode = null;
     let isScannerRunning = false;
     let chartInstance = null;
     let activeMasterClass = null;
     let activeChecklistClass = null;
-    let activeCardsSubTab = 'qr_only'; // 'qr_only' | 'student_id'
+    let activeCardsSubTab = 'qr_only';
+
+    // Handler penerima update Real-Time dari Firebase Cloud
+    window.__applyRemoteAppState = (remoteState) => {
+      if (!remoteState || typeof remoteState !== 'object') return;
+      appState.teachers = (remoteState.teachers || appState.teachers).map(t => ({
+        ...t,
+        subjects: Array.isArray(t.subjects) ? t.subjects : []
+      }));
+      appState.subjects = remoteState.subjects || appState.subjects;
+      appState.students = remoteState.students || appState.students;
+      appState.sessions = remoteState.sessions || appState.sessions;
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+      if (window.currentUser) {
+        syncDropdownOptions();
+        refreshAllViews();
+        if (!document.getElementById('view-recap').classList.contains('hidden')) {
+          renderRecapAndAnalytics();
+        }
+        if (!document.getElementById('view-backup').classList.contains('hidden')) {
+          renderBackupStats();
+        }
+      }
+    };
+
+    async function manualPullFromFirebase() {
+      if (window.FirebaseBridge) {
+        const ok = await window.FirebaseBridge.forcePullFromCloud();
+        if (ok) {
+          showToast('Data terbaru berhasil ditarik dari Firebase Cloud!', 'success');
+        } else {
+          showToast('Belum ada data baru di Cloud atau config belum diisi.', 'info');
+        }
+      }
+    }
 
     // =========================================================================
     // HELPER HAK AKSES KELAS & MAPEL UNTUK GURU
     // =========================================================================
     function getAllowedClassesForCurrentUser() {
       const allClasses = [...new Set(appState.students.map(s => s.className))].sort();
-      if (!currentUser || currentUser.role !== 'guru') {
+      if (!window.currentUser || window.currentUser.role !== 'guru') {
         return allClasses;
       }
-      const assigned = Array.isArray(currentUser.assignedClasses) ? currentUser.assignedClasses : [];
+      const assigned = Array.isArray(window.currentUser.assignedClasses) ? window.currentUser.assignedClasses : [];
       return allClasses.filter(c => assigned.includes(c));
     }
 
     function getAllowedSubjectsForCurrentUser() {
       const allSubjects = appState.subjects.length ? appState.subjects : DEFAULT_SUBJECTS;
-      if (!currentUser || currentUser.role !== 'guru') {
+      if (!window.currentUser || window.currentUser.role !== 'guru') {
         return allSubjects;
       }
-      const assigned = Array.isArray(currentUser.assignedSubjects) ? currentUser.assignedSubjects : [];
+      const assigned = Array.isArray(window.currentUser.assignedSubjects) ? window.currentUser.assignedSubjects : [];
       if (assigned.length === 0) return [];
       return allSubjects.filter(s => assigned.includes(s.name));
     }
@@ -1889,7 +2192,7 @@
 
       const existingSession = AuthVault.getActiveSession();
       if (existingSession) {
-        currentUser = existingSession;
+        window.currentUser = existingSession;
         enterAppShell();
       } else {
         document.getElementById('loginScreen').classList.remove('hidden');
@@ -1939,7 +2242,7 @@
       }
 
       errBox.classList.add('hidden');
-      currentUser = profile;
+      window.currentUser = profile;
       document.getElementById('loginPassword').value = '';
       enterAppShell();
       showToast(`Ahlan Wa Sahlan, ${profile.fullName}!`, 'success');
@@ -1949,17 +2252,17 @@
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
 
-      const initials = currentUser.fullName
+      const initials = window.currentUser.fullName
         .split(' ')
         .slice(0, 2)
         .map(w => w[0])
         .join('')
         .toUpperCase();
       document.getElementById('sidebarUserAvatar').textContent = initials || 'US';
-      document.getElementById('sidebarUserName').textContent = currentUser.fullName;
+      document.getElementById('sidebarUserName').textContent = window.currentUser.fullName;
 
-      const guruSubjSummary = (currentUser.assignedSubjects || []).length > 0
-        ? `Guru (${currentUser.assignedSubjects.length} Mapel)`
+      const guruSubjSummary = (window.currentUser.assignedSubjects || []).length > 0
+        ? `Guru (${window.currentUser.assignedSubjects.length} Mapel)`
         : 'Guru Mapel';
 
       const roleBadgeMap = {
@@ -1967,7 +2270,7 @@
         waka: { label: 'Waka Kesiswaan', cls: 'bg-blue-100 text-blue-800' },
         guru: { label: guruSubjSummary, cls: 'bg-emerald-100 text-emerald-800' }
       };
-      const rInfo = roleBadgeMap[currentUser.role] || roleBadgeMap.guru;
+      const rInfo = roleBadgeMap[window.currentUser.role] || roleBadgeMap.guru;
       const badgeEl = document.getElementById('sidebarUserRoleBadge');
       badgeEl.textContent = rInfo.label;
       badgeEl.className = `inline-block text-[10px] font-bold px-1.5 py-0.5 rounded truncate max-w-full ${rInfo.cls}`;
@@ -1975,11 +2278,11 @@
       applyRolePermissions();
       syncDropdownOptions();
 
-      if (currentUser.role === 'guru') {
+      if (window.currentUser.role === 'guru') {
         const teacherSelect = document.getElementById('sessionTeacher');
-        const tExists = Array.from(teacherSelect.options).some(o => o.value === currentUser.fullName);
+        const tExists = Array.from(teacherSelect.options).some(o => o.value === window.currentUser.fullName);
         if (tExists) {
-          teacherSelect.value = currentUser.fullName;
+          teacherSelect.value = window.currentUser.fullName;
         }
       }
 
@@ -1992,7 +2295,7 @@
     function logoutUser() {
       stopQrScanner();
       AuthVault.clearSession();
-      currentUser = null;
+      window.currentUser = null;
       document.getElementById('appShell').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
       rotateTeacherQuote(false);
@@ -2000,8 +2303,8 @@
     }
 
     function applyRolePermissions() {
-      if (!currentUser) return;
-      const role = currentUser.role;
+      if (!window.currentUser) return;
+      const role = window.currentUser.role;
 
       document.querySelectorAll('[data-roles]').forEach(el => {
         const allowed = el.getAttribute('data-roles').split(',').map(s => s.trim());
@@ -2050,7 +2353,7 @@
     }
 
     // =========================================================================
-    // 6. PERSISTENSI DATA & DEMO SEED
+    // 6. PERSISTENSI DATA (LOCAL + FIREBASE AUTO-SAVE DEBOUNCE)
     // =========================================================================
     function loadState() {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -2111,6 +2414,9 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (window.FirebaseBridge && typeof window.FirebaseBridge.scheduleAutoSaveState === 'function') {
+        window.FirebaseBridge.scheduleAutoSaveState(appState);
+      }
     }
 
     function resetDemoData() {
@@ -2152,7 +2458,6 @@
       const curRecapClass = document.getElementById('recapClassFilter').value;
       const curCardClass = document.getElementById('cardClassFilter').value;
 
-      // Dropdown Kelas Sesi
       if (allowedClasses.length === 0) {
         document.getElementById('sessionClass').innerHTML = `<option value="">-- Belum Ada Kelas Ditugaskan --</option>`;
       } else {
@@ -2162,8 +2467,7 @@
         }
       }
 
-      // Dropdown Filter Kelas Rekap & Kartu
-      const allClassesLabel = currentUser && currentUser.role === 'guru' ? 'Semua Kelas Ajar Saya' : 'Semua Kelas';
+      const allClassesLabel = window.currentUser && window.currentUser.role === 'guru' ? 'Semua Kelas Ajar Saya' : 'Semua Kelas';
       const classFilterOptions = allowedClasses.length > 0
         ? `<option value="ALL">${allClassesLabel}</option>` + allowedClasses.map(c => `<option value="${c}">${c}</option>`).join('')
         : `<option value="NONE">-- Tidak Ada Kelas --</option>`;
@@ -2178,7 +2482,6 @@
         document.getElementById('cardClassFilter').value = allowedClasses.length ? (curCardClass || 'ALL') : 'NONE';
       }
 
-      // Dropdown Mata Pelajaran Sesi
       const curSessionSubj = document.getElementById('sessionSubject').value;
       const curRecapSubj = document.getElementById('recapSubjectFilter').value;
 
@@ -2191,24 +2494,22 @@
         }
       }
 
-      const allSubjLabel = currentUser && currentUser.role === 'guru' ? 'Semua Mapel Saya' : 'Semua Mata Pelajaran';
+      const allSubjLabel = window.currentUser && window.currentUser.role === 'guru' ? 'Semua Mapel Saya' : 'Semua Mata Pelajaran';
       document.getElementById('recapSubjectFilter').innerHTML =
         `<option value="ALL">${allSubjLabel}</option>` + allowedSubjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
       if (curRecapSubj === 'ALL' || allowedSubjects.some(s => s.name === curRecapSubj)) {
         document.getElementById('recapSubjectFilter').value = curRecapSubj || 'ALL';
       }
 
-      // Guru Pengajar
       const curTeacher = document.getElementById('sessionTeacher').value;
       const teachers = appState.teachers.length ? appState.teachers : DEFAULT_TEACHERS;
-      if (currentUser && currentUser.role === 'guru') {
-        document.getElementById('sessionTeacher').innerHTML = `<option value="${currentUser.fullName}">${currentUser.fullName}</option>`;
+      if (window.currentUser && window.currentUser.role === 'guru') {
+        document.getElementById('sessionTeacher').innerHTML = `<option value="${window.currentUser.fullName}">${window.currentUser.fullName}</option>`;
       } else {
         document.getElementById('sessionTeacher').innerHTML = teachers.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
         if (teachers.some(t => t.name === curTeacher)) document.getElementById('sessionTeacher').value = curTeacher;
       }
 
-      // Sinkronkan juga checklist mapel & kelas di Master Guru dan Kelola Akun
       renderTeacherMasterSubjectsChecklist();
       renderAccountAssignmentCheckboxes();
     }
@@ -2251,9 +2552,9 @@
       const targetSection = document.getElementById(`view-${tabName}`);
       if (!targetSection) return;
 
-      if (currentUser && targetSection.hasAttribute('data-roles')) {
+      if (window.currentUser && targetSection.hasAttribute('data-roles')) {
         const allowed = targetSection.getAttribute('data-roles').split(',').map(s => s.trim());
-        if (!allowed.includes(currentUser.role)) {
+        if (!allowed.includes(window.currentUser.role)) {
           showToast('Anda tidak memiliki hak akses ke menu tersebut.', 'error');
           return;
         }
@@ -2404,7 +2705,7 @@
 
       const classes = getAllowedClassesForCurrentUser();
       const subEl = document.getElementById('checklistScopeSubtitle');
-      if (currentUser && currentUser.role === 'guru') {
+      if (window.currentUser && window.currentUser.role === 'guru') {
         subEl.textContent = `Menampilkan ${classes.length} kelas yang Anda ajar. Klik salah satu kartu kelas untuk mengisi kehadiran.`;
       } else {
         subEl.textContent = 'Klik salah satu kartu kelas di bawah untuk membuka lembar presensi manual pada tanggal & jam pelajaran terpilih.';
@@ -2579,7 +2880,7 @@
     }
 
     // =========================================================================
-    // 10. METODE 2: SCAN BARCODE / QR SISWA (DENGAN VALIDASI KELAS GURU)
+    // 10. METODE 2: SCAN BARCODE / QR SISWA
     // =========================================================================
     function startQrScanner() {
       if (isScannerRunning) return;
@@ -2650,7 +2951,6 @@
         return;
       }
 
-      // Cek apakah kelas siswa termasuk dalam kelas yang boleh diakses guru
       const allowedClasses = getAllowedClassesForCurrentUser();
       if (!allowedClasses.includes(student.className)) {
         showToast(`Akses ditolak: Siswa ${student.name} berada di kelas ${student.className} (bukan kelas ajar Anda).`, 'error');
@@ -2817,7 +3117,7 @@ Hormat kami,
     }
 
     // =========================================================================
-    // 12. REKAP BERKALA & ANALISIS OTOMATIS (TERFILTER KELAS & MAPEL GURU)
+    // 12. REKAP BERKALA & ANALISIS OTOMATIS
     // =========================================================================
     function getFilteredSessions() {
       const periodFilter = document.getElementById('recapPeriodFilter').value;
@@ -2832,7 +3132,7 @@ Hormat kami,
 
       return Object.values(appState.sessions).filter(sess => {
         if (!allowedClasses.includes(sess.className)) return false;
-        if (currentUser && currentUser.role === 'guru' && allowedSubjectNames.length > 0 && !allowedSubjectNames.includes(sess.subject)) {
+        if (window.currentUser && window.currentUser.role === 'guru' && allowedSubjectNames.length > 0 && !allowedSubjectNames.includes(sess.subject)) {
           return false;
         }
 
@@ -3183,11 +3483,9 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
 
               <!-- SISI DEPAN: KARTU PELAJAR RESMI -->
               <div class="w-full max-w-[380px] aspect-[1.586/1] rounded-2xl overflow-hidden shadow-md border border-slate-300 relative bg-gradient-to-br from-brand-900 via-brand-700 to-indigo-800 text-white p-4 flex flex-col justify-between select-none">
-                <!-- Dekorasi Latar -->
                 <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
                 <div class="absolute -left-12 -bottom-14 w-40 h-40 rounded-full bg-amber-400/15 pointer-events-none"></div>
 
-                <!-- Header Sekolah -->
                 <div class="relative z-10 flex items-center justify-between border-b border-white/20 pb-2">
                   <div class="flex items-center gap-2">
                     <div class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow-xs">
@@ -3203,15 +3501,12 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
                   </span>
                 </div>
 
-                <!-- Isi Identitas Siswa -->
                 <div class="relative z-10 flex items-center gap-3.5 my-auto py-1">
-                  <!-- Kotak Foto / Avatar Siswa -->
                   <div class="w-16 h-20 rounded-xl bg-white/15 border-2 border-amber-300/80 flex flex-col items-center justify-center shrink-0 shadow-inner">
                     <span class="text-lg font-extrabold tracking-tight text-amber-200">${initials}</span>
                     <span class="text-[8px] uppercase tracking-wider text-blue-100 mt-0.5">SISWA</span>
                   </div>
 
-                  <!-- Rincian Data -->
                   <div class="min-w-0 flex-1 space-y-1">
                     <div>
                       <p class="text-[9px] uppercase tracking-wider text-blue-200">Nama Lengkap</p>
@@ -3230,7 +3525,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
                   </div>
                 </div>
 
-                <!-- Footer Sisi Depan -->
                 <div class="relative z-10 flex items-center justify-between text-[9px] text-blue-100 border-t border-white/15 pt-1.5">
                   <span>Berlaku selama berstatus siswa aktif</span>
                   <span class="font-bold text-amber-300">SISI DEPAN</span>
@@ -3239,7 +3533,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
 
               <!-- SISI BELAKANG: QR CODE PRESENSI TERINTEGRASI -->
               <div class="w-full max-w-[380px] aspect-[1.586/1] rounded-2xl overflow-hidden shadow-md border border-slate-300 relative bg-slate-50 text-slate-800 p-4 flex flex-col justify-between select-none">
-                <!-- Header Sisi Belakang -->
                 <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
                   <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700">
                     QR Code Presensi Jam Pelajaran
@@ -3249,7 +3542,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
                   </span>
                 </div>
 
-                <!-- Konten QR + Ketentuan -->
                 <div class="flex items-center gap-3.5 my-auto py-1">
                   <div class="p-2 bg-white rounded-xl border border-slate-200 shadow-2xs shrink-0 flex flex-col items-center">
                     <div id="idcard-qr-${st.nis}"></div>
@@ -3266,7 +3558,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
                   </div>
                 </div>
 
-                <!-- Footer Pengesahan -->
                 <div class="flex items-center justify-between border-t border-slate-200 pt-1.5 text-[9px] text-slate-500">
                   <span>Terintegrasi PresensiMapel Pro</span>
                   <span class="font-bold text-slate-800">Kepala Sekolah / Kesiswaan</span>
@@ -3366,7 +3657,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       safeCreateIcons();
     }
 
-    // --- 14A. MASTER GURU (TERMASUK MATA PELAJARAN GURU) ---
     function renderTeacherMasterSubjectsChecklist(selectedSubjects = []) {
       const box = document.getElementById('teacherMasterSubjectsChecklist');
       if (!box) return;
@@ -3482,7 +3772,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       showToast('Data guru dihapus.', 'info');
     }
 
-    // --- 14B. MASTER SISWA BERTINGKAT (KELAS -> SISWA) ---
     function renderMasterClassCardsGrid() {
       const grid = document.getElementById('masterClassCardsGrid');
       const classes = [...new Set(appState.students.map(s => s.className))].sort();
@@ -3630,7 +3919,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       showToast('Data siswa dihapus.', 'info');
     }
 
-    // --- 14C. MASTER MATA PELAJARAN ---
     function renderMasterSubjectsTable() {
       const q = (document.getElementById('searchMasterSubject').value || '').toLowerCase();
       const filtered = appState.subjects.filter(s => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
@@ -3711,7 +3999,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       showToast('Mata pelajaran dihapus.', 'info');
     }
 
-    // --- 14D. TEMPLATE & IMPOR EXCEL ---
     function downloadExcelTemplate(type) {
       let data = [];
       let filename = '';
@@ -3829,7 +4116,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
     }
 
     function renderAccountAssignmentCheckboxes(selectedSubjects = [], selectedClasses = []) {
-      // Preset Guru dari Master Data Guru
       const presetSelect = document.getElementById('accTeacherPresetSelect');
       if (presetSelect) {
         presetSelect.innerHTML =
@@ -3837,7 +4123,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
           appState.teachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
       }
 
-      // Checkboxes Multi-Mapel
       const subjBox = document.getElementById('accSubjectCheckboxes');
       const subjects = appState.subjects.length ? appState.subjects : DEFAULT_SUBJECTS;
       if (subjBox) {
@@ -3852,7 +4137,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
         }).join('');
       }
 
-      // Checkboxes Multi-Kelas Ajar
       const clsBox = document.getElementById('accClassCheckboxes');
       const allClasses = [...new Set(appState.students.map(s => s.className))].sort();
       if (clsBox) {
@@ -3875,7 +4159,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       if (!teacher) return;
 
       document.getElementById('accFullNameInput').value = teacher.name;
-      // Buat saran username otomatis dari nama
       const cleanUser = teacher.name
         .toLowerCase()
         .replace(/^(drs\.|dr\.|ir\.|h\.|hj\.)\s*/g, '')
@@ -3888,7 +4171,6 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
       }
       document.getElementById('accRoleInput').value = 'guru';
       toggleTeacherAssignmentFields();
-      // Centang otomatis mapel guru sesuai Master Data Guru
       const currentlyCheckedClasses = Array.from(document.querySelectorAll('#accClassCheckboxes input[type="checkbox"]:checked')).map(c => c.value);
       renderAccountAssignmentCheckboxes(teacher.subjects || [], currentlyCheckedClasses);
     }
@@ -3957,10 +4239,9 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
           plainPassword
         });
 
-        // Jika admin mengedit akun yang sedang aktif dipakai, perbarui sesi langsung
         const refreshed = AuthVault.refreshActiveSessionIfMatch(savedId);
         if (refreshed) {
-          currentUser = refreshed;
+          window.currentUser = refreshed;
           syncDropdownOptions();
           refreshAllViews();
         }
@@ -4016,7 +4297,7 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
     }
 
     // =========================================================================
-    // 16. ARSIP & CADANGKAN DATA (EXPORT / IMPORT JSON & SNAPSHOT)
+    // 16. ARSIP & CADANGKAN DATA (EXPORT / IMPORT JSON & SNAPSHOT + FIREBASE)
     // =========================================================================
     function renderBackupStats() {
       const tCount = appState.teachers.length;
@@ -4035,9 +4316,9 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
     function exportBackupJSON() {
       const payload = {
         app: 'PresensiMapel Pro',
-        version: '3.2',
+        version: '3.5',
         exportedAt: new Date().toISOString(),
-        exportedBy: currentUser ? currentUser.fullName : 'System',
+        exportedBy: window.currentUser ? window.currentUser.fullName : 'System',
         data: appState
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -4060,7 +4341,7 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
 
       const mode = document.getElementById('restoreModeSelect').value;
       const reader = new FileReader();
-      reader.onload = (evt) => {
+      reader.onload = async (evt) => {
         try {
           const parsed = JSON.parse(evt.target.result);
           const importedData = parsed.data ? parsed.data : parsed;
@@ -4099,12 +4380,16 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
             });
           }
 
-          saveState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          if (window.FirebaseBridge && window.FirebaseBridge.isEnabled()) {
+            await window.FirebaseBridge.forcePushNow(appState);
+          }
+
           syncDropdownOptions();
           refreshAllViews();
           renderBackupStats();
           input.value = '';
-          showToast(`Data arsip berhasil ditarik (${mode === 'replace' ? 'Ganti Penuh' : 'Gabung Data'}).`, 'success');
+          showToast(`Data arsip berhasil ditarik & disinkronkan (${mode === 'replace' ? 'Ganti Penuh' : 'Gabung Data'}).`, 'success');
         } catch (err) {
           console.error(err);
           showToast('Gagal memulihkan arsip: ' + err.message, 'error');
