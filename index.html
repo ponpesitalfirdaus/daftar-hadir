@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PresensiMapel Pro — Sistem Daftar Hadir & Analisis Pembelajaran</title>
+  <link rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_&sz=w512" />
+  <link rel="shortcut icon" href="https://drive.google.com/thumbnail?id=1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_&sz=w512" />
+  <link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_&sz=w512" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -405,8 +408,9 @@
 
         <div class="relative z-10 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center">
-              <i data-lucide="graduation-cap" class="w-5 h-5 text-amber-300"></i>
+            <div class="w-10 h-10 rounded-xl bg-white/95 backdrop-blur-md border border-white/30 p-1 flex items-center justify-center overflow-hidden shadow-sm shrink-0">
+              <img src="https://drive.google.com/thumbnail?id=1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_&sz=w512" data-fallback-step="0" onerror="handleBrandLogoFallback(this)" alt="Logo" class="w-full h-full object-contain" />
+              <i data-lucide="graduation-cap" class="hidden w-5 h-5 text-brand-700"></i>
             </div>
             <div>
               <span class="font-extrabold tracking-tight text-sm block leading-none">PresensiMapel Pro</span>
@@ -553,8 +557,9 @@
       <!-- Header Portal Ortu -->
       <div class="bg-gradient-to-r from-emerald-800 via-teal-800 to-brand-900 text-white rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 flex items-center justify-center shrink-0">
-            <i data-lucide="heart-handshake" class="w-6 h-6 text-amber-300"></i>
+          <div class="w-12 h-12 rounded-2xl bg-white/95 backdrop-blur-xs border border-white/30 p-1.5 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+            <img src="https://drive.google.com/thumbnail?id=1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_&sz=w512" data-fallback-step="0" onerror="handleBrandLogoFallback(this)" alt="Logo" class="w-full h-full object-contain" />
+            <i data-lucide="heart-handshake" class="hidden w-6 h-6 text-emerald-700"></i>
           </div>
           <div>
             <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-200">
@@ -695,8 +700,9 @@
       <div>
         <div class="sidebar-header-box h-16 px-4 border-b border-slate-200 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 overflow-hidden">
-            <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-sm shrink-0">
-              <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+            <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center overflow-hidden shadow-2xs shrink-0">
+              <img src="https://drive.google.com/thumbnail?id=1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_&sz=w512" data-fallback-step="0" onerror="handleBrandLogoFallback(this)" alt="Logo" class="w-full h-full object-contain" />
+              <i data-lucide="clipboard-check" class="hidden w-5 h-5 text-brand-600"></i>
             </div>
             <div class="sidebar-brand-text truncate">
               <h1 class="font-extrabold text-base tracking-tight text-slate-900 leading-none truncate">
@@ -2497,6 +2503,23 @@
       if (quoteAuthor) quoteAuthor.textContent = `— ${item.author}`;
     }
 
+
+    function handleBrandLogoFallback(imgEl) {
+      const step = parseInt(imgEl.getAttribute('data-fallback-step') || '0', 10);
+      const fid = '1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_';
+      if (step === 0) {
+        imgEl.setAttribute('data-fallback-step', '1');
+        imgEl.src = 'https://lh3.googleusercontent.com/d/' + fid + '=w512';
+      } else if (step === 1) {
+        imgEl.setAttribute('data-fallback-step', '2');
+        imgEl.src = 'https://drive.google.com/uc?export=view&id=' + fid;
+      } else {
+        imgEl.onerror = null;
+        imgEl.style.display = 'none';
+        if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.remove('hidden');
+      }
+    }
+
     function handleLoginImageFallback(imgEl) {
       const step = parseInt(imgEl.getAttribute('data-fallback-step') || '0', 10);
       const fileId = '1nVhNhIDKhgnSn0EZSoTwhsUzzvAkc1RV';
@@ -2816,7 +2839,7 @@
       kopLine2: 'SMA / PONDOK PESANTREN MODERN AL-HIKMAH',
       kopAddress: 'Jl. Pendidikan No. 45 • Telp. (0721) 123456 • Email: akademik@sekolah.sch.id',
       city: 'Bandar Lampung',
-      logoDataUrl: '',
+      logoDataUrl: 'https://drive.google.com/thumbnail?id=1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_&sz=w512',
       signLeftTitle: 'Kepala Sekolah / Waka Kurikulum',
       signLeftName: 'H. Mahmud Yunus, M.Pd.',
       signLeftNip: '197508172000031002',
@@ -4737,8 +4760,9 @@ _Laporan dihasilkan oleh PresensiMapel Pro_`;
 
                 <div class="relative z-10 flex items-center justify-between border-b border-white/20 pb-2">
                   <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow-xs">
-                      <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <div class="w-7 h-7 rounded-lg bg-white p-0.5 flex items-center justify-center overflow-hidden shadow-xs shrink-0">
+                      <img src="https://drive.google.com/thumbnail?id=1JCOo87mW-OXolzXoOPYp-V7z5Ya2IDD_&sz=w512" data-fallback-step="0" onerror="handleBrandLogoFallback(this)" alt="Logo" class="w-full h-full object-contain" />
+                      <i data-lucide="graduation-cap" class="hidden w-4 h-4 text-brand-700"></i>
                     </div>
                     <div>
                       <p class="text-[11px] font-extrabold tracking-wide uppercase leading-none">Kartu Tanda Pelajar</p>
